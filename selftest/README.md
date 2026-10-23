@@ -118,6 +118,14 @@ npm test
   gates corpus adds authorization and action filters, registered globally or set as
   attributes. `pipeline-rejects.test.js` runs both through the CLI, one `Pipeline rejects
   AC-n:` test for each acceptance rule.
+- `corpus/lighthouse-lookup/`: an invented chart lookup service. Two controllers inject a
+  closed generic handler interface that no registration names, and one handler declares it.
+  A second handler of another request type must stay off the path. A pipeline also calls a
+  method on a local that a conditional picks from two fields. This is a negative control.
+  That call adds no fact and reaches no shaper. `closed-interface-tracing.test.js` runs the
+  corpus through the CLI. It also builds smaller inline backends for the registration,
+  fan-out limit and negative cases. Each acceptance rule has one `Closed interface tracing
+  AC-n:` test.
 - `corpus/lantern-depot/`: an invented storage depot, with an ASP.NET Core backend and a
   Playwright API suite whose tests reach their requests through helper functions, helper
   classes and clients. Its `base-facts.json` holds the `pw_test`, `pw_request`, `pw_assert`
