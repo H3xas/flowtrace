@@ -100,8 +100,17 @@ function refusalsOf(model) {
   return model.unresolved.filter((arm) => arm.reason === REFUSAL);
 }
 
+// Trace JSON lists a node once for each path that reaches it, so one declaration can
+// appear more than once; a count of declarations keeps the first record of each.
 function traceNodes(model, predicate) {
-  return model.nodes.filter(predicate);
+  const seen = new Set();
+  return model.nodes.filter((node) => {
+    if (!predicate(node)) return false;
+    const key = `${node.repo}|${node.file ?? ''}|${node.line ?? ''}|${node.kind}|${node.ref ?? ''}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 function injectFact(facts, from, to) {

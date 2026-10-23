@@ -113,5 +113,17 @@
     ]
   },
   "exit": 0,
-  "widenHops": 2
+  "widenHops": 2,
+  "next": [
+    {
+      "argv": [
+        "check",
+        "--area",
+        "harbor.area.txt",
+        "--config",
+        "harbor.scout.config.json"
+      ],
+      "rule": "baseline"
+    }
+  ]
 }

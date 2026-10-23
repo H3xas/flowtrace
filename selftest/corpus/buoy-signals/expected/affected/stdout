@@ -88,5 +88,17 @@
   "widenDropped": [],
   "braked": [],
   "stale": [],
-  "exit": 4
+  "exit": 4,
+  "next": [
+    {
+      "argv": [
+        "check",
+        "--area",
+        "harbor.area.txt",
+        "--config",
+        "harbor.scout.config.json"
+      ],
+      "rule": "baseline"
+    }
+  ]
 }

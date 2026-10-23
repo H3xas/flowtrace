@@ -37,6 +37,8 @@ options:
   --repo <id>      scope extraction or point/start resolution to one repository
   --config <path>  use this configuration file instead of ./flowtrace.config.json
   -h, --help       show this message
+  --version        print the package version and exit 0; it needs no configuration file
+                   and wins over a command and over --help
 
 extract [--repo <id>]
   Reads every configured repository, or the one named, and writes out/facts/<repo>.json.
@@ -149,6 +151,8 @@ trace <start> [--depth N] [--max-nodes N] [--seeds] [--graph] [--json] [--expand
             [--from-handler <selector>] [--cover-overlay] [--specs <list|file>]
             [--view dependency|source-flow] [--require-complete]
 trace --area <file> [--require-complete]
+trace --starts <file> [--start-match first|all] [--seeds] [--graph] [--json] [--expand]
+            [--depth N] [--max-nodes N] [--repo <id>] [--unscoped] [--require-complete]
   --view picks the projection. The default, dependency, groups the calls of each body by
   callee and is not in call order; the line that opens its tree says so. source-flow prints
   each call at its own call site, in the order the source supports, marks guards, loops,
@@ -183,6 +187,21 @@ trace --area <file> [--require-complete]
   and emits one JSON array, one entry per key. A hop located at a line where an
   externally supplied fact is stated prints [provider]; --json and --graph nodes carry
   provider: true for the same hops.
+
+  --starts walks many starts in one process: it loads the facts and builds the trace index
+  once, then writes one JSON array with one record for each start, in file order. The file
+  holds one start per line, LF or CRLF; blank lines and # comments are skipped. A line
+  <start><TAB><file> walks the candidate that the repository-relative <file> declares. A
+  resolved record is the `trace "<start>" --json` record plus a start field, and with
+  --graph it is the `trace "<start>" --graph --json` record; --json changes nothing. A start
+  that names more than one declaration gives { start, status: "ambiguous", ambiguous:
+  [...] } with the sorted candidate list. --start-match first walks the first candidate of
+  that list, and --start-match all gives one record for each candidate, in that order. A
+  start that does not resolve, or a file that no candidate declares, gives { start, status:
+  "unresolved", reason, message }. The exit is 0. With --require-complete, an unresolved
+  start gives exit 2 and a failed walk gives exit 4, as --area does; an ambiguous start
+  never changes the exit. --starts with a start, --area, --from-handler, --cover-overlay,
+  --mermaid or --html is a usage error (exit 2), and so is --start-match without --starts.
 
   Pages of a component: a web component start also prints one [mount] hop for each page
   that shows it, as "page <browser path>" at the file:line of its route, with the source
@@ -256,7 +275,12 @@ trace --area <file> [--require-complete]
   children of its own, preventing a shared dependency (a repository, a shared service)
   from printing its whole subtree once per caller. On by default; --no-fold prints every
   occurrence in full. The trailer names the reduction,
-  "folded 40 → 25 nodes", when folding actually removed something.
+  "folded 40 → 25 nodes", when folding actually removed something. Folding applies to
+  the terminal tree, --mermaid and --html only.
+
+  JSON output is never folded. The nodes and edges of --json, --graph and --area are
+  the whole bounded walk: nodes.length equals stats.nodes, edges.length equals
+  stats.edges, and no node is an `{ id, ref }` stub. --no-fold changes nothing there.
 
   Caller gates: in the dependency view, a web or mobile call that a caller decision
   guards prints one "◇ gate" line under its hop for each gate. The line holds the
@@ -281,16 +305,14 @@ trace --area <file> [--require-complete]
 
   --graph forces the code-index hop everywhere the walk would otherwise leave a
   reference unresolved. Used alone, it prints one JSON object `{ nodes, edges }`
-  instead of the tree — every node
-  carries a stable `id`, a folded node is `{ id, ref }` pointing at its first
-  occurrence instead of repeating its subtree, and every edge is `{ from, to, via }`.
-  Pass --json together with --graph to keep the full `flowtrace trace --json` shape
-  (which also gains folded `{ id, ref }` node stubs) with the code-index hop forced;
-  --json wins when both are given.
+  instead of the tree — every node carries a stable `id` and its full record, and every
+  edge is `{ from, to, via }`. Pass --json together with --graph to keep the full
+  `flowtrace trace --json` shape with the code-index hop forced; --json wins when both
+  are given.
 
-  --mermaid prints a `flowchart LR` built from the same folded graph --graph prints as
-  JSON: one shaped node per kind (route stadium, db sink cylinder, bus message hexagon,
-  branch diamond, component/handler rounded, everything else a rectangle), grouped into
+  --mermaid prints a `flowchart LR` of the walk, folded as the tree is: one shaped node
+  per kind (route stadium, db sink cylinder, bus message hexagon, branch diamond,
+  component/handler rounded, everything else a rectangle), grouped into
   one subgraph per repository the walk crosses, edges labelled by `via`. Capped at 120
   nodes; past the cap a trailing `%%` comment names how many were cut and points at
   --max-nodes, which bounds the walk itself rather than this render cap. --html <file>
@@ -688,6 +710,16 @@ cover --area <file|name> [--json] [--md <out>] [--packets <dir>] [--verdicts <di
   covers is skipped, with one warning when it holds decisions.
   Without the flag nothing is read and the report is the byte-identical static one.
 
+  Next commands: the text output ends with one "next: flowtrace <args>" line for each
+  command the report points at, and --json adds the same as next: [{ argv, rule }]
+  (an empty array when no rule fires). A seed at level none suggests cases --area <a>
+  and scaffold --area <a> (rule seed-none). A readiness.areas inventory that exists
+  suggests readiness --areas <path>, the path resolved from the configuration folder
+  (rule readiness-areas). argv holds the arguments after the program name, keeps the
+  --area value as this run received it and ends with this run's --config <path> when it
+  had one. The text line quotes each argument for a POSIX shell, so it runs back
+  unchanged. The trailer reads only this report, and the exit code does not change.
+
 scope --area <file|name> [--json] [--depth N] [--max-nodes N] [--require-complete]
   Lists the area's whole route universe before any edit, one line per route in the area
   file's own order: the route key, its repo:file:line, "automation: yes|no" from
@@ -700,7 +732,7 @@ scope --area <file|name> [--json] [--depth N] [--max-nodes N] [--require-complet
   source as it stands now, so stale facts warn on stderr in both modes and, without
   --require-complete, never change the exit code. --json emits { schemaVersion: 1,
   area, freshness: { value, sets }, routes: [{key, repo, file, line, automation,
-  serverGate}] }, deterministic and with no timestamp. Freshness reuses the extraction
+  serverGate}], next }, deterministic and with no timestamp. Freshness reuses the extraction
   witnesses: value is matching, mismatched or unknown, and each set names its repo with
   matching, head-stale, worktree-stale, no-witness or not-observed.
   Exit 0 the area resolved, 2 a missing or unresolvable --area.
@@ -709,6 +741,9 @@ scope --area <file|name> [--json] [--depth N] [--max-nodes N] [--require-complet
   configured. --depth N and --max-nodes N bound the route walks. Only
   --require-complete lets the freshness change the exit code: a freshness other than
   matching then exits 4, after the rows and the stale warnings.
+  A route at automation: no suggests cover --area <a> as a "next: flowtrace <args>"
+  line at the end of the text and in next (rule no-automation), in the form that cover
+  gives its own next commands.
 
 affected [--diff <range>] [--staged] [--area <file|name>] [--all-routes] [--repo <id>]
             [--json] [--playwright-args] [--dotnet-filter] [--max-share F] [--hops N]
@@ -721,8 +756,18 @@ affected [--diff <range>] [--staged] [--area <file|name>] [--all-routes] [--repo
   the argument. --repo <id> limits the printed run list to one suite.
   --playwright-args collapses it to one line a Playwright runner accepts unchanged;
   --json emits { changed, universe, routes, seeds, specs, uncovered, reasons,
-  fallbacks, widened }. Affected routes holding no evidence at all are printed as
+  fallbacks, widened, next }. Affected routes holding no evidence at all are printed as
   "uncovered-change" — the signal no coverage report gives at the moment of the diff.
+  The output ends with one "next: flowtrace <args>" line for each command the report
+  points at, in the form that cover gives its own next commands: scope --area <a> when
+  an affected route holds no evidence (rule uncovered-routes), cover --area <a> when
+  --dotnet-filter prints the empty whole-suite line (rule whole-suite), and check
+  --area <a> when <area>.baseline.json is beside the area file (rule baseline). If
+  coverage dropped since the baseline, that check exits 1 and prints the regression
+  report, as check does. With --all-routes there is no area, so none of them is given.
+  Under --playwright-args and
+  --dotnet-filter the lines go to stderr, after the other stderr lines, and stdout
+  keeps its one line.
 
   A changed web source file that holds a gateway call also selects each route of the
   universe that join matches the call to, with the configured aliases. The route row
@@ -751,6 +796,14 @@ affected [--diff <range>] [--staged] [--area <file|name>] [--all-routes] [--repo
   The injectors of a changed class still count by its name in every repository. These
   two answers change in each layout. They are the one exception to the rule that a run
   with the backend root at the top level of its checkout keeps its earlier report.
+
+  A changed production source path that holds a literal backslash gets the source-path
+  rung. The rung applies to its repository, for a controller and for any other source
+  file. The run exits 4. The fact format cannot keep a backslash, so no route matches
+  that path exactly, and the suite runs whole. The reason line names the path. This
+  holds next to a changed file that does match a route. It also holds with
+  --dotnet-filter, which then prints no expression. Paths of other classes (spec,
+  configuration, generated) keep their earlier answers.
 
   --dotnet-filter prints the one expression `dotnet test --filter` takes instead of a
   spec list: the C# test classes whose files reference a changed (or widened) type,
@@ -926,7 +979,7 @@ calibrate --golden <dir> --verdicts <dir> [--json]
   directories are all it needs. The package ships a golden set built from its worked
   example under examples/demo-shop/calibration, with reference verdicts beside it.
 
-readiness --areas <file> [--md <out>] [--json] [--repo <id>] [--require-complete]
+readiness [--areas <file>] [--md <out>] [--json] [--repo <id>] [--require-complete]
   Turns an external area inventory into a per-area readiness sheet, entirely from
   facts already on disk — no new walk beyond the ones `trace`/`cover` already do.
   --areas names a file of `area,glob` rows (blank lines and `#` comments dropped; the
@@ -939,6 +992,9 @@ readiness --areas <file> [--md <out>] [--json] [--repo <id>] [--require-complete
   is unreachable (JWT/body-gated). Cypress/Playwright coverage per route prints "n/a"
   when the repositories carry no such facts at all. Prints the join rate and the unmatched
   component list. --json emits the whole report; --md writes the markdown page.
+  Without --areas, readiness reads the inventory that `readiness.areas` in the
+  configuration names, resolved against the folder of the configuration file. An
+  explicit --areas wins over the key. With neither, readiness is a usage error (exit 2).
   A route whose walk stopped keeps its counts, carries the walk mark, and prints
   unknown in each sink cell with the count 0. --json names those classes in
   unknownSinks beside walk. When a walk stopped, each area row and the estate row give

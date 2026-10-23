@@ -290,7 +290,21 @@
     },
     {
       "id": "n20",
-      "ref": "n11"
+      "repo": "api",
+      "kind": "db",
+      "ref": "OrderRepository",
+      "file": "src/DataAccess/OrderRepository.cs",
+      "line": 18,
+      "via": "di",
+      "hops": 1,
+      "sink": true,
+      "access": "write",
+      "class": "OrderRepository",
+      "homeRepo": "api",
+      "methods": [
+        "MarkPlaced"
+      ],
+      "methodDepth": 2
     },
     {
       "id": "n21",
@@ -410,7 +424,22 @@
     },
     {
       "id": "n29",
-      "ref": "n11"
+      "repo": "api",
+      "kind": "db",
+      "ref": "OrderRepository",
+      "file": "src/DataAccess/OrderRepository.cs",
+      "line": 18,
+      "via": "di",
+      "hops": 2,
+      "sink": true,
+      "access": "write",
+      "class": "OrderRepository",
+      "homeRepo": "api",
+      "methods": [
+        "FindOrder",
+        "SaveFulfilment"
+      ],
+      "methodDepth": 4
     },
     {
       "id": "n30",
@@ -922,10 +951,5 @@
       }
     ],
     "identity": "sha256:68140d0907a0fe43efec9e53adba102949b73c98562b57fd94c63ea5c8fd06bc"
-  },
-  "display": {
-    "fold": {
-      "stubs": 2
-    }
   }
 }

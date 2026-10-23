@@ -1,5 +1,8 @@
 {
   "out": "out",
+  "readiness": {
+    "areas": "areas/inventory.txt"
+  },
   "scout": {
     "bin": "devscout"
   },
