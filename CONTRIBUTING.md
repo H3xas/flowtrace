@@ -125,8 +125,10 @@ A release additionally builds and signs the single-file executables and the npm 
 - **Zero runtime dependencies.** `package.json` has none and stays that way.
 - **Node 20 or newer**, no transpilation. Use what Node 20 ships.
 - **The single-file build subset.** `scripts/build-sea.mjs` inlines the module graph itself
-  and supports only relative imports, `node:` builtins and `import.meta.url`. No re-exports
-  (`export … from`), no dynamic `import()`, no top-level `await` in `bin/flowtrace.js`. Run
+  and supports only relative imports, `node:` builtins and `import.meta.url`. A dynamic
+  `import()` must name one literal relative specifier, such as `import('../lib/trace.js')`. The
+  bundler refuses every other `import()` form. No re-exports (`export … from`), no top-level
+  `await` in `bin/flowtrace.js`. Run
   `node scripts/build-sea.mjs` locally when in doubt (it fetches `postject` through `npx`);
   the release workflow runs it on three operating systems.
 - **No machine paths.** `scripts/path-check.sh` fails on any absolute home path, Windows

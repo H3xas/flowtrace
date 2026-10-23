@@ -14,6 +14,7 @@ writes them to `out/facts/<repo>.json`; every later step reads only facts.
   "headSha": "…",
   "dirty": false,
   "dirtyDigest": "…",
+  "dirtyScope": ["api"],
   "fileCount": 9,
   "titles": { "status": "ok", "facts": 12, "refused": 0 },
   "controlEvidence": 1,
@@ -23,8 +24,20 @@ writes them to `out/facts/<repo>.json`; every later step reads only facts.
 
 The git fields are stamped when the root is a git checkout and git is on `PATH`, and are
 what later steps compare against to warn that a fact set has gone stale. `dirtyDigest` is
-part of that same stamp: a fingerprint of the working tree's changed paths, present whenever
-the other git fields are. `titles` is not a git field: it appears only on a `playwright`
+part of that same stamp: a fingerprint of the changed paths, present whenever the other git
+fields are. `dirtyScope` names the paths that fingerprint covers: the sorted pathspecs,
+relative to the top of the working tree, of the root and of each configured `srcSubpath`,
+`cypressSubpath` and `featureRoots` folder, also a folder outside the root. A change inside
+the scope makes the fact set stale for the working tree, and a change outside it does not. A
+fact set without `dirtyScope`, written by an earlier flowtrace or from a root whose folder is
+outside its working tree, is compared against the whole working tree until the next
+`extract`. One command reads each set by its own rule, also when sets of both kinds share a
+working tree. Such a working tree costs two `git status` reads. One read serves the scoped
+sets. One whole-working-tree read serves the sets without `dirtyScope`. The two digests come
+from different status output. The digest covers status lines, not file contents: a file that had changes at
+extraction can change again and keep the same status line, so a matching digest does not
+prove the bytes of a file. `dirtyScope` is part of the fact set identity in `join --snapshot`
+and `join --export-edges` documents. `titles` is not a git field: it appears only on a `playwright`
 repository configured `"titles": true`, and states what the title collector did (`status`
 `ok` or `failed`). `controlEvidence` is not a git field: a `backend` or `web` fact set carries
 it, with the version of the control-evidence fields (see `method_call` below). A fact set

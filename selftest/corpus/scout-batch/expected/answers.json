@@ -1,0 +1,106 @@
+{
+  "HarborBridge": {
+    "edges": [
+      {
+        "kind": "uses-type",
+        "file": "backend/src/Services/SignalRelay.cs",
+        "line": 9,
+        "target": "backend/src/Services/SignalRelay.cs"
+      }
+    ],
+    "unavailable": false,
+    "reason": null,
+    "counts": {
+      "uses-type": {
+        "total": 1,
+        "dropped": 0
+      }
+    },
+    "dropped": null,
+    "braked": null
+  },
+  "NoSuchClass": {
+    "edges": [],
+    "unavailable": false,
+    "reason": null,
+    "counts": {},
+    "dropped": null,
+    "braked": null
+  },
+  "OtherClass": {
+    "edges": [],
+    "unavailable": false,
+    "reason": null,
+    "counts": {},
+    "dropped": null,
+    "braked": null
+  },
+  "RelayGate": {
+    "edges": [
+      {
+        "kind": "uses-type",
+        "file": "backend/src/Services/RelayGate.cs",
+        "line": 5,
+        "target": "backend/src/DataAccess/ReadingRepository.cs"
+      }
+    ],
+    "unavailable": false,
+    "reason": null,
+    "counts": {
+      "uses-type": {
+        "total": 1,
+        "dropped": 0
+      }
+    },
+    "dropped": null,
+    "braked": null
+  },
+  "RelaySink": {
+    "edges": [
+      {
+        "kind": "uses-type",
+        "file": "backend/src/Services/RelaySink.cs",
+        "line": 6,
+        "target": "backend/src/Services/RelayGate.cs"
+      }
+    ],
+    "unavailable": false,
+    "reason": null,
+    "counts": {
+      "uses-type": {
+        "total": 1,
+        "dropped": 0
+      }
+    },
+    "dropped": null,
+    "braked": null
+  },
+  "SignalRelay": {
+    "edges": [
+      {
+        "kind": "uses-type",
+        "file": "backend/src/Services/RelaySink.cs",
+        "line": 4,
+        "target": "backend/src/Services/RelaySink.cs"
+      }
+    ],
+    "unavailable": false,
+    "reason": null,
+    "counts": {
+      "uses-type": {
+        "total": 1,
+        "dropped": 0
+      }
+    },
+    "dropped": null,
+    "braked": null
+  },
+  "<overflow>": {
+    "edges": [],
+    "unavailable": true,
+    "reason": "indexer exited with an error",
+    "counts": null,
+    "dropped": null,
+    "braked": null
+  }
+}

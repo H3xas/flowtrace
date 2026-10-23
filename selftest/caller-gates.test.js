@@ -738,7 +738,11 @@ function buoyAreaTrace(t, { gates }) {
     const set = JSON.parse(readFileSync(join(factsDir, name), 'utf8'));
     records += set.facts.filter((item) => item.type === 'caller_gate').length;
     // The plain run is the release's walk. The test evidence adds facts that move the identity too, so it drops them with the gate records.
-    if (!gates) writeFileSync(join(factsDir, name), JSON.stringify({ ...set, facts: asReleaseFacts(set.facts).filter((item) => item.type !== 'caller_gate') }, null, 2));
+    // The release header has no freshness scope, and the scope is part of the identity, so the plain run drops it too.
+    if (!gates) {
+      const { dirtyScope, ...releaseHeader } = set;
+      writeFileSync(join(factsDir, name), JSON.stringify({ ...releaseHeader, facts: asReleaseFacts(set.facts).filter((item) => item.type !== 'caller_gate') }, null, 2));
+    }
   }
   run('join');
   const stdout = run('trace', '--area', 'harbor.area.txt');

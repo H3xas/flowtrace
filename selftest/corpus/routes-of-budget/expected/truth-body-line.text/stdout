@@ -1,0 +1,16 @@
+resolved file OrderController.Detail — eshop:Web/Controllers/OrderController.cs:32
+routes: 1 (complete across 51 entry routes)
+
+GET order/detail/* — eshop:Web/Controllers/OrderController.cs:31
+  witness: shortest of 1 path
+    start route GET order/detail/* — eshop:Web/Controllers/OrderController.cs:31
+    literal method OrderController.Detail — eshop:Web/Controllers/OrderController.cs:32
+  route evidence: none; 0 executing, 0 skipped
+  evidence levels: route=none · path=needs-reader · disposition=needs-reader
+  parity: cypress=none · playwright=none
+  seeds: 3
+    U1 #27223e09 [none/none] error_return=taken → 400 BadRequest
+    U2 #1d1db6a6 [none/none] reject=taken
+    U3 #3a3399b0 [none/none] happy path → db IReadRepository<Order>.FirstOrDefaultAsync
+
+note: route evidence is attached to the route and does not prove that the resolved point executed

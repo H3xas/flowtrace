@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 2,
+  "query": {
+    "input": "OrderRepository.SaveOrder",
+    "requestedMode": "symbol"
+  },
+  "resolution": {
+    "status": "resolved",
+    "mode": "symbol",
+    "tried": [
+      "symbol"
+    ],
+    "candidate": {
+      "mode": "symbol",
+      "kind": "method",
+      "ref": "OrderRepository.SaveOrder",
+      "repo": "api",
+      "file": "src/DataAccess/OrderRepository.cs",
+      "line": 22
+    }
+  },
+  "verdict": "incomplete",
+  "completeness": {
+    "complete": false,
+    "routesWalked": 7,
+    "routesIncomplete": 1,
+    "entriesWalked": 0,
+    "reasons": [
+      {
+        "key": "POST orders/v1/checkout",
+        "repo": "api",
+        "file": "src/Controllers/OrdersController.cs",
+        "line": 36,
+        "reason": "a matching path lacks repository-relative provenance"
+      }
+    ]
+  }
+}

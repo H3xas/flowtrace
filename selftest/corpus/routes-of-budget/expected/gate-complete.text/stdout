@@ -1,0 +1,34 @@
+resolved symbol ThreadLedger.Append — loom:src/Services.cs:26
+routes: 2 (complete across 3 entry routes)
+
+POST looms/v1/knot — loom:src/WeaveController.cs:29
+  witness: shortest of 1 path
+    start route POST looms/v1/knot — loom:src/WeaveController.cs:29
+    literal action WeaveController.Knot — loom:src/WeaveController.cs:29
+    ctor class IThreadLedger — loom:src/WeaveController.cs:18
+    di class ThreadLedger — loom:src/Services.cs:26
+    body method ThreadLedger.Append — loom:src/Services.cs:26
+  route evidence: none; 0 executing, 0 skipped
+  evidence levels: route=none · path=needs-reader · disposition=needs-reader
+  parity: cypress=none · playwright=none
+  seeds: 1
+    U1 #ae957274 [none/none] happy path
+
+POST looms/v1/spin — loom:src/WeaveController.cs:36
+  witness: shortest of 1 path
+    start route POST looms/v1/spin — loom:src/WeaveController.cs:36
+    gate method LoomGuardFilter.OnAuthorizationAsync — loom:src/LoomGuardFilter.cs:18
+    ctor class IShuttleAudit — loom:src/LoomGuardFilter.cs:15
+    di class ShuttleAudit — loom:src/Services.cs:15
+    body method ShuttleAudit.Record — loom:src/Services.cs:18
+    ctor class IThreadLedger — loom:src/Services.cs:15
+    di class ThreadLedger — loom:src/Services.cs:26
+    body method ThreadLedger.Append — loom:src/Services.cs:26
+  route evidence: none; 0 executing, 0 skipped
+  evidence levels: route=none · path=needs-reader · disposition=needs-reader
+  parity: cypress=none · playwright=none
+  seeds: 2
+    U1 #cda014f0 [none/none] reject=taken → 401 Unauthorized
+    U2 #ab8d60a0 [none/none] happy path
+
+note: route evidence is attached to the route and does not prove that the resolved point executed

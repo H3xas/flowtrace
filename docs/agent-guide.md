@@ -118,11 +118,14 @@ An agent relaying its output keeps that rule intact by observing the following.
 - **A route key is `<VERB> <template>`**, quoted, exactly as the facts declare it. When a
   start does not match, the tool says so and exits `2`; do not retry with a guessed key,
   list the keys instead (getting-started, step 3.4).
-- **`routes-of` answers with a route set only when it is complete.** An ambiguous point
-  lists its candidates and exits `2`; pick one by `Class.Method` or `--repo`, do not guess.
-  Exit `4` means a walk hit its node budget and no partial set was returned. A route in
-  the set carries route-level evidence; the tool says, and you should repeat, that this
-  does not prove a test executed the point itself.
+- **`routes-of` exit `4` means the route set is not complete.** An ambiguous point lists
+  its candidates and exits `2`; pick one by `Class.Method` or `--repo`, do not guess. Exit
+  `4` means a walk hit its node budget, a path lacked provenance, or the query reached its
+  `--time-budget`. The incomplete result names each stopped walk and can list the routes
+  that are proven. Report those routes as proven, and report the stopped and the not
+  examined routes as unknown, not as unreachable. A route in the set carries route-level
+  evidence; the tool says, and you should repeat, that this does not prove a test executed
+  the point itself.
 - **`unresolved` and `graph: unavailable` are answers.** They mark the point where facts ran
   out. Report the hop as unknown; do not describe what "probably" lies past it.
 - **`[unknown: x ← unresolved]` on a seed** means the branch condition could not be traced

@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 2,
+  "query": {
+    "input": "ThreadLedger.Append",
+    "requestedMode": "symbol"
+  },
+  "resolution": {
+    "status": "resolved",
+    "mode": "symbol",
+    "tried": [
+      "symbol"
+    ],
+    "candidate": {
+      "mode": "symbol",
+      "kind": "method",
+      "ref": "ThreadLedger.Append",
+      "repo": "loom",
+      "file": "src/Services.cs",
+      "line": 26
+    }
+  },
+  "verdict": "incomplete",
+  "completeness": {
+    "complete": false,
+    "routesWalked": 3,
+    "routesIncomplete": 1,
+    "entriesWalked": 0,
+    "reasons": [
+      {
+        "key": "POST looms/v1/spin",
+        "repo": "loom",
+        "file": "src/WeaveController.cs",
+        "line": 36,
+        "reason": "gate walk of filter LoomGuardFilter reached its node safety budget"
+      }
+    ]
+  }
+}

@@ -1,0 +1,3 @@
+flowtrace: ambiguous point "OrderPlacedEvent" (2 candidates):
+  consume.message="OrderPlacedEvent" — api:src/Messaging/OrderPlacedConsumer.cs:10
+  publish.message="OrderPlacedEvent" — api:src/Services/OrderService.cs:43

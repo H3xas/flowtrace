@@ -1,0 +1,294 @@
+{
+  "schemaVersion": 2,
+  "query": {
+    "input": "ThreadLedger.Append",
+    "requestedMode": "symbol"
+  },
+  "resolution": {
+    "status": "resolved",
+    "mode": "symbol",
+    "tried": [
+      "symbol"
+    ],
+    "candidate": {
+      "mode": "symbol",
+      "kind": "method",
+      "ref": "ThreadLedger.Append",
+      "repo": "loom",
+      "file": "src/Services.cs",
+      "line": 26
+    }
+  },
+  "verdict": "routes",
+  "completeness": {
+    "complete": true,
+    "routesWalked": 3,
+    "routesIncomplete": 0,
+    "entriesWalked": 0
+  },
+  "routes": [
+    {
+      "key": "POST looms/v1/knot",
+      "repo": "loom",
+      "file": "src/WeaveController.cs",
+      "line": 29,
+      "witness": {
+        "hops": [
+          {
+            "repo": "loom",
+            "kind": "route",
+            "ref": "POST looms/v1/knot",
+            "file": "src/WeaveController.cs",
+            "line": 29,
+            "via": "start"
+          },
+          {
+            "repo": "loom",
+            "kind": "action",
+            "ref": "WeaveController.Knot",
+            "file": "src/WeaveController.cs",
+            "line": 29,
+            "via": "literal"
+          },
+          {
+            "repo": "loom",
+            "kind": "class",
+            "ref": "IThreadLedger",
+            "file": "src/WeaveController.cs",
+            "line": 18,
+            "via": "ctor"
+          },
+          {
+            "repo": "loom",
+            "kind": "class",
+            "ref": "ThreadLedger",
+            "file": "src/Services.cs",
+            "line": 26,
+            "via": "di"
+          },
+          {
+            "repo": "loom",
+            "kind": "method",
+            "ref": "ThreadLedger.Append",
+            "file": "src/Services.cs",
+            "line": 26,
+            "via": "body"
+          }
+        ],
+        "additionalPaths": 0
+      },
+      "coverage": {
+        "state": "none",
+        "levels": {
+          "route": {
+            "state": "none",
+            "observed": false,
+            "skippedOnly": false,
+            "match": []
+          },
+          "path": {
+            "state": "needs-reader",
+            "promotedBy": "an assertion on a response field only produced on that path, a follow-up read that observes the effect, or an assertion on a push effect",
+            "candidates": []
+          },
+          "disposition": {
+            "state": "needs-reader",
+            "promotedBy": "an asserted status or body that maps to exactly one error_return, validation or guard, or a toggle set and read with the toggled assertion",
+            "candidates": []
+          }
+        },
+        "parity": {
+          "cypress": "none",
+          "playwright": "none"
+        },
+        "evidence": {
+          "intercepts": 0,
+          "executing": 0,
+          "skipped": 0,
+          "specs": [],
+          "cypressSpecs": [],
+          "playwrightSpecs": [],
+          "match": [],
+          "tests": []
+        },
+        "seeds": [
+          {
+            "id": "U1",
+            "key": "ae957274",
+            "state": "none",
+            "level": "none",
+            "verdictSource": null,
+            "dispositions": "happy path",
+            "sinks": [],
+            "reads": 0,
+            "response": null,
+            "branchWeight": 0,
+            "sinkWeight": 0,
+            "evidence": [],
+            "evidenceMore": 0
+          }
+        ],
+        "always": [],
+        "seedsTruncated": 0
+      }
+    },
+    {
+      "key": "POST looms/v1/spin",
+      "repo": "loom",
+      "file": "src/WeaveController.cs",
+      "line": 36,
+      "witness": {
+        "hops": [
+          {
+            "repo": "loom",
+            "kind": "route",
+            "ref": "POST looms/v1/spin",
+            "file": "src/WeaveController.cs",
+            "line": 36,
+            "via": "start"
+          },
+          {
+            "repo": "loom",
+            "kind": "method",
+            "ref": "LoomGuardFilter.OnAuthorizationAsync",
+            "file": "src/LoomGuardFilter.cs",
+            "line": 18,
+            "via": "gate"
+          },
+          {
+            "repo": "loom",
+            "kind": "class",
+            "ref": "IShuttleAudit",
+            "file": "src/LoomGuardFilter.cs",
+            "line": 15,
+            "via": "ctor"
+          },
+          {
+            "repo": "loom",
+            "kind": "class",
+            "ref": "ShuttleAudit",
+            "file": "src/Services.cs",
+            "line": 15,
+            "via": "di"
+          },
+          {
+            "repo": "loom",
+            "kind": "method",
+            "ref": "ShuttleAudit.Record",
+            "file": "src/Services.cs",
+            "line": 18,
+            "via": "body"
+          },
+          {
+            "repo": "loom",
+            "kind": "class",
+            "ref": "IThreadLedger",
+            "file": "src/Services.cs",
+            "line": 15,
+            "via": "ctor"
+          },
+          {
+            "repo": "loom",
+            "kind": "class",
+            "ref": "ThreadLedger",
+            "file": "src/Services.cs",
+            "line": 26,
+            "via": "di"
+          },
+          {
+            "repo": "loom",
+            "kind": "method",
+            "ref": "ThreadLedger.Append",
+            "file": "src/Services.cs",
+            "line": 26,
+            "via": "body"
+          }
+        ],
+        "additionalPaths": 0
+      },
+      "coverage": {
+        "state": "none",
+        "levels": {
+          "route": {
+            "state": "none",
+            "observed": false,
+            "skippedOnly": false,
+            "match": []
+          },
+          "path": {
+            "state": "needs-reader",
+            "promotedBy": "an assertion on a response field only produced on that path, a follow-up read that observes the effect, or an assertion on a push effect",
+            "candidates": []
+          },
+          "disposition": {
+            "state": "needs-reader",
+            "promotedBy": "an asserted status or body that maps to exactly one error_return, validation or guard, or a toggle set and read with the toggled assertion",
+            "candidates": []
+          }
+        },
+        "parity": {
+          "cypress": "none",
+          "playwright": "none"
+        },
+        "evidence": {
+          "intercepts": 0,
+          "executing": 0,
+          "skipped": 0,
+          "specs": [],
+          "cypressSpecs": [],
+          "playwrightSpecs": [],
+          "match": [],
+          "tests": []
+        },
+        "seeds": [
+          {
+            "id": "U1",
+            "key": "cda014f0",
+            "state": "none",
+            "level": "none",
+            "verdictSource": null,
+            "dispositions": "reject=taken",
+            "sinks": [
+              "→ 401 Unauthorized"
+            ],
+            "reads": 0,
+            "response": "401 Unauthorized",
+            "branchWeight": 3,
+            "sinkWeight": 0,
+            "evidence": [],
+            "evidenceMore": 0,
+            "gate": {
+              "filter": "LoomGuardFilter",
+              "class": "LoomGuardFilter",
+              "method": "OnAuthorizationAsync",
+              "scope": "global",
+              "stage": "authorization",
+              "shared": true
+            }
+          },
+          {
+            "id": "U2",
+            "key": "ab8d60a0",
+            "state": "none",
+            "level": "none",
+            "verdictSource": null,
+            "dispositions": "happy path",
+            "sinks": [],
+            "reads": 0,
+            "response": null,
+            "branchWeight": 0,
+            "sinkWeight": 0,
+            "evidence": [],
+            "evidenceMore": 0
+          }
+        ],
+        "always": [],
+        "seedsTruncated": 0
+      }
+    }
+  ],
+  "routeCount": 2,
+  "entries": [],
+  "entryCount": 0,
+  "note": "route evidence is attached to the route and does not prove that the resolved point executed"
+}

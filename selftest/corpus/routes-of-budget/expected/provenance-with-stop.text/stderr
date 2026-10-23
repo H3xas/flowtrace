@@ -1,0 +1,3 @@
+flowtrace: resolved symbol ProductRepository.GetById — api:src/DataAccess/ProductRepository.cs:15
+incomplete: no route set returned
+  POST orders/v1/checkout — api:src/Controllers/OrdersController.cs:36 — forward walk reached its node safety budget

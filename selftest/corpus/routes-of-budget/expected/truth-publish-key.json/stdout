@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 2,
+  "query": {
+    "input": "OrderPlacedMessage",
+    "requestedMode": "literal",
+    "repo": "api"
+  },
+  "resolution": {
+    "status": "unresolved",
+    "mode": "literal",
+    "tried": [
+      "literal"
+    ]
+  },
+  "verdict": "unresolved"
+}

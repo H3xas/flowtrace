@@ -1,0 +1,3 @@
+flowtrace: resolved symbol ThreadLedger.Append — loom:src/Services.cs:26
+incomplete: no route set returned
+  POST looms/v1/spin — loom:src/WeaveController.cs:36 — gate walk of filter LoomGuardFilter reached its node safety budget

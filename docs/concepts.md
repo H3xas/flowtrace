@@ -82,8 +82,14 @@ stages and ends at the downstream call.
 symbol, or an exact allowlisted literal, then asks which entry routes' forward walks contain
 that fact-backed point. The membership authority is still the forward walk above: reverse
 reachability does not reinterpret the graph or add an extraction pass. It disables the normal
-depth and interface-fan-out display limits, uses no optional code-index hop, and refuses the
-whole route set if its explicit node safety budget is reached.
+depth and interface-fan-out display limits, and uses no optional code-index hop. If a walk
+reaches its explicit node safety budget, the result is incomplete: it names each stopped walk
+and lists only the routes that complete walks prove. A stopped route is not unreachable. Its
+answer is unknown.
+
+The query also has a time budget, `--time-budget`, 60 seconds by default. At the deadline, the
+query stops and gives an incomplete result. That result names the limit, counts the routes
+that it did not examine, and lists the routes that it proved before the stop.
 
 The walk also starts at each backend entry that no route is in front of: a SignalR hub
 method, an actor message handler, or a method that the `entryPoints` configuration names. An

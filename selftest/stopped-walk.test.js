@@ -973,7 +973,10 @@ test('Stopped walk AC-15: the walk asks the index for outbound references and re
     },
   });
   const settle = JSON.parse(runWithEnv(dir, ['trace', SETTLE, '--seeds', '--json', '--config', WILLOW], scout.env).stdout);
-  for (const args of scout.calls()) assert.ok(args.includes('--out'), JSON.stringify(args));
+  // The stub has no batch verb, so each lookup of the refused batch runs again as its own call.
+  const lookups = scout.calls().filter((args) => args[0] !== 'batch');
+  assert.ok(lookups.length > 0);
+  for (const args of lookups) assert.ok(args.includes('--out'), JSON.stringify(args));
   const ledger = settle.nodes.filter((node) => node.ref === 'SettlementLedger');
   assert.equal(ledger.length, 1, JSON.stringify(settle.nodes.map((node) => node.ref)));
   assert.equal(ledger[0].file, 'src/Services/SettlementLedger.cs');

@@ -1,0 +1,14 @@
+{
+  "single executable": {
+    "status": "failed",
+    "reason": "the single-file executable cannot run Playwright list mode; install the npm package (flowtrace-cli) to collect titles"
+  },
+  "timeout": {
+    "status": "failed",
+    "reason": "list mode timed out after 60 s"
+  },
+  "output above the limit": {
+    "status": "failed",
+    "reason": "list mode could not start: spawnSync <NODE> ENOBUFS"
+  }
+}

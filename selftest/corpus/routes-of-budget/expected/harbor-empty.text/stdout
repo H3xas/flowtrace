@@ -1,0 +1,5 @@
+resolved symbol BerthLedger.Sweep — harbor:src/Services/Services.cs:22
+routes: 0 (resolved but unreachable from 1 entry routes)
+entries: 0 (complete across 6 entries)
+
+note: route evidence is attached to the route and does not prove that the resolved point executed

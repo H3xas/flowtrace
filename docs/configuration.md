@@ -70,6 +70,12 @@ checkouts named as siblings of the file.
 | `cypress` | no | `mobile` only: allowlisted Cypress discovery roots, below |
 | `templates` | yes for `email-templates` | `email-templates` only: the template files and the selectors of their id and subject; see [Email templates](#email-templates) |
 
+The root and its `srcSubpath`, `cypressSubpath` and `featureRoots` folders, also a folder
+outside the root such as `"cypressSubpath": "../journeys"`, are the freshness scope of the
+repository. `extract` records them as `dirtyScope` in the fact header (see
+[the fact schema](fact-schema.md)), and a later command reports the facts as behind the
+working tree only for a change inside that scope.
+
 ### Kinds
 
 - **`backend`** — ASP.NET Core over `.cs`. Routes, controller actions, branch points,
@@ -248,6 +254,12 @@ copy. Nothing is fetched, nothing is installed, and no browser is started. The c
 directory, a 60-second limit, and a small preload written to `out/.pw-list-preload.cjs` that
 pins every request for `@playwright/test` to the one installed copy, so a suite that vendors
 a second copy inside a helper package still lists.
+
+The listing of each repository with `"titles": true` starts when `extract` starts, so it runs
+while the other repositories parse. A small runner, written to `out/.pw-list-runner.cjs`,
+starts the command and writes its output to a folder under `out/.pw-list/`. `extract` reads
+that output when it reaches the repository, and then removes the folder. The facts, the
+messages and their order are the same as for a listing that runs at that point.
 
 Which distributions collect titles: a checkout and the npm package, both of which run under
 Node. The single-file executable from the releases page does not. It embeds its own runtime
