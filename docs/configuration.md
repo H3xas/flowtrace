@@ -45,6 +45,7 @@ checkouts named as siblings of the file.
 | `scout` | no | `{ "bin": "<path or command>" }` — the code index used for graph hops |
 | `scaffold` | no | the target harness's conventions, used by `scaffold` |
 | `scope` | no | the node-ref patterns `scope` reads as a server-side authorization point, below |
+| `readiness` | no | `{ "areas": "<file>" }` — the area inventory `readiness` reads without `--areas`, below |
 
 ## `repos[]`
 
@@ -676,6 +677,19 @@ an issue reference as above, or a project key with a placeholder number. With no
 object, or no `ticketPrefix`, a drafted subject is a plain Conventional Commit
 (`feat(orders): add orders client`) and nothing has to be replaced; that is the default. The
 value must be a non-empty string without whitespace.
+
+## `readiness`
+
+```json
+"readiness": { "areas": "areas/inventory.txt" }
+```
+
+Optional. `areas` names the area inventory that `flowtrace readiness` reads when the command
+has no `--areas`. The file has the `area,glob` rows that `--areas` takes. A relative value
+resolves against the folder of the configuration file, not against the folder you run the
+command in. An explicit `--areas` wins over the key. If the named file does not exist,
+`readiness` fails as it does for a missing `--areas` file. The value must be a non-empty
+string.
 
 ## Worked example
 

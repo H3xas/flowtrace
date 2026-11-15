@@ -766,7 +766,7 @@ calibrate --golden <dir> --verdicts <dir> [--json]
   directories are all it needs. The package ships a golden set built from its worked
   example under examples/demo-shop/calibration, with reference verdicts beside it.
 
-readiness --areas <file> [--md <out>] [--json] [--repo <id>]
+readiness [--areas <file>] [--md <out>] [--json] [--repo <id>]
   Turns an external area inventory into a per-area readiness sheet, entirely from
   facts already on disk — no new walk beyond the ones `trace`/`cover` already do.
   --areas names a file of `area,glob` rows (blank lines and `#` comments dropped; the
@@ -779,4 +779,7 @@ readiness --areas <file> [--md <out>] [--json] [--repo <id>]
   is unreachable (JWT/body-gated). Cypress/Playwright coverage per route prints "n/a"
   when the repositories carry no such facts at all. Prints the join rate and the unmatched
   component list. --json emits the whole report; --md writes the markdown page.
+  Without --areas, readiness reads the inventory that `readiness.areas` in the
+  configuration names, resolved against the folder of the configuration file. An
+  explicit --areas wins over the key. With neither, readiness is a usage error (exit 2).
 ```

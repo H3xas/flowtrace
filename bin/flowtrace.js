@@ -827,7 +827,7 @@ const USAGE = [
   '  directories are all it needs. The package ships a golden set built from its worked',
   '  example under examples/demo-shop/calibration, with reference verdicts beside it.',
   '',
-  'readiness --areas <file> [--md <out>] [--json] [--repo <id>]',
+  'readiness [--areas <file>] [--md <out>] [--json] [--repo <id>]',
   '  Turns an external area inventory into a per-area readiness sheet, entirely from',
   '  facts already on disk — no new walk beyond the ones `trace`/`cover` already do.',
   '  --areas names a file of `area,glob` rows (blank lines and `#` comments dropped; the',
@@ -840,6 +840,9 @@ const USAGE = [
   '  is unreachable (JWT/body-gated). Cypress/Playwright coverage per route prints "n/a"',
   '  when the repositories carry no such facts at all. Prints the join rate and the unmatched',
   '  component list. --json emits the whole report; --md writes the markdown page.',
+  '  Without --areas, readiness reads the inventory that `readiness.areas` in the',
+  '  configuration names, resolved against the folder of the configuration file. An',
+  '  explicit --areas wins over the key. With neither, readiness is a usage error (exit 2).',
 ].join('\n');
 
 class UsageError extends Error {}
@@ -2988,7 +2991,7 @@ async function runReadiness(config, options) {
     outDir: config.out,
     repos: config.repos,
   });
-  const inventoryPath = resolve(options.areas);
+  const inventoryPath = options.areas ? resolve(options.areas) : config.readiness.areas;
   if (!existsSync(inventoryPath)) {
     throw new Error(`no inventory file at ${display(inventoryPath)}`);
   }
@@ -3141,9 +3144,6 @@ async function main() {
   if (options.command === 'calibrate' && (!options.golden || !options.verdicts)) {
     return usage('calibrate requires --golden <dir> and --verdicts <dir>');
   }
-  if (options.command === 'readiness' && !options.areas) {
-    return usage('readiness requires --areas <file>');
-  }
   // calibrate reads the two directories it is given and nothing else: no configuration.
   let config;
   if (options.command !== 'calibrate') {
@@ -3152,6 +3152,10 @@ async function main() {
     } catch (error) {
       return usage(error.message);
     }
+  }
+  // The inventory can come from the configuration, so this check waits for it to load.
+  if (options.command === 'readiness' && !options.areas && !config.readiness?.areas) {
+    return usage('readiness requires --areas <file>');
   }
   try {
     if (options.command === 'trace') {

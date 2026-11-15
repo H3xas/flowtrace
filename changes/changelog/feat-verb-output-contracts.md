@@ -19,3 +19,9 @@
 - `flowtrace --version` prints the package version and exits 0. It needs no configuration file
   and wins over a command and over `--help`. The single-file build prints the same version and
   writes it in `generatedFrom`.
+
+### Configuration
+
+- A new optional `readiness.areas` key names the area inventory that `readiness` reads when
+  the command has no `--areas`. A relative value resolves against the folder of the
+  configuration file, and an explicit `--areas` wins over the key.
