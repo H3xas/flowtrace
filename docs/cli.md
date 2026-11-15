@@ -600,6 +600,16 @@ cover --area <file|name> [--json] [--md <out>] [--packets <dir>] [--verdicts <di
   covers is skipped, with one warning when it holds decisions.
   Without the flag nothing is read and the report is the byte-identical static one.
 
+  Next commands: the text output ends with one "next: flowtrace <args>" line for each
+  command the report points at, and --json adds the same as next: [{ argv, rule }]
+  (an empty array when no rule fires). A seed at level none suggests cases --area <a>
+  and scaffold --area <a> (rule seed-none). A readiness.areas inventory that exists
+  suggests readiness --areas <path>, the path resolved from the configuration folder
+  (rule readiness-areas). argv holds the arguments after the program name, keeps the
+  --area value as this run received it and ends with this run's --config <path> when it
+  had one. The text line quotes each argument for a POSIX shell, so it runs back
+  unchanged. The trailer reads only this report, and the exit code does not change.
+
 scope --area <file|name> [--json]
   Lists the area's whole route universe before any edit, one line per route in the area
   file's own order: the route key, its repo:file:line, "automation: yes|no" from
@@ -611,11 +621,13 @@ scope --area <file|name> [--json]
   merely contains one of these words. The rows describe the fact snapshot, not the
   source as it stands now, so stale facts warn on stderr in both modes and never change
   the exit code. --json emits { schemaVersion: 1, area, freshness: { value, sets },
-  routes: [{key, repo, file, line, automation, serverGate}] }, deterministic and with
+  routes: [{key, repo, file, line, automation, serverGate}], next }, deterministic and with
   no timestamp. Freshness reuses the extraction witnesses: value is matching, mismatched
   or unknown, and each set names its repo with matching, head-stale, worktree-stale,
   no-witness or not-observed. Exit 0 the area resolved, 2 a missing or unresolvable
-  --area.
+  --area. A route at automation: no suggests cover --area <a> as a "next: flowtrace
+  <args>" line at the end of the text and in next (rule no-automation), in the form
+  that cover gives its own next commands.
 
 affected [--diff <range>] [--staged] [--area <file|name>] [--all-routes] [--repo <id>]
             [--json] [--playwright-args] [--dotnet-filter] [--max-share F] [--hops N]
@@ -628,8 +640,16 @@ affected [--diff <range>] [--staged] [--area <file|name>] [--all-routes] [--repo
   the argument. --repo <id> limits the printed run list to one suite.
   --playwright-args collapses it to one line a Playwright runner accepts unchanged;
   --json emits { changed, universe, routes, seeds, specs, uncovered, reasons,
-  fallbacks, widened }. Affected routes holding no evidence at all are printed as
+  fallbacks, widened, next }. Affected routes holding no evidence at all are printed as
   "uncovered-change" — the signal no coverage report gives at the moment of the diff.
+  The output ends with one "next: flowtrace <args>" line for each command the report
+  points at, in the form that cover gives its own next commands: scope --area <a> when
+  an affected route holds no evidence (rule uncovered-routes), cover --area <a> when
+  --dotnet-filter prints the empty whole-suite line (rule whole-suite), and check
+  --area <a> when <area>.baseline.json is beside the area file (rule baseline). With
+  --all-routes there is no area, so none of them is given. Under --playwright-args and
+  --dotnet-filter the lines go to stderr, after the other stderr lines, and stdout
+  keeps its one line.
 
   --dotnet-filter prints the one expression `dotnet test --filter` takes instead of a
   spec list: the C# test classes whose files reference a changed (or widened) type,

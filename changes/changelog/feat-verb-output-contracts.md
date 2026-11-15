@@ -34,3 +34,11 @@
   gives an `ambiguous` record with the sorted candidate list. `--start-match first|all` walks
   the first candidate or each one, and a `<start><TAB><file>` line walks the candidate that
   file declares. With `--require-complete` the exits follow `--area`.
+
+### Next commands
+
+- `affected`, `scope` and `cover` end their text output with one `next: flowtrace <args>`
+  line for each command the report points at, and `--json` adds the same suggestions as
+  `next: [{ argv, rule }]`. Each line quotes its arguments for a POSIX shell and repeats the
+  run's `--area` value and `--config` path, so it runs back unchanged. Under
+  `--playwright-args` and `--dotnet-filter` the lines go to stderr. Exit codes do not change.

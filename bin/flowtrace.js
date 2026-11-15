@@ -25,6 +25,7 @@ import * as chainsModule from '../lib/chains.js';
 import * as checkModule from '../lib/check.js';
 import * as componentPagesModule from '../lib/component-pages.js';
 import * as traceStartsModule from '../lib/trace-starts.js';
+import * as nextVerbsModule from '../lib/next-verbs.js';
 import * as componentSpanModule from '../lib/component-span.js';
 import * as coverModule from '../lib/cover.js';
 import * as decisionsModule from '../lib/decisions.js';
@@ -662,6 +663,16 @@ const USAGE = [
   '  covers is skipped, with one warning when it holds decisions.',
   '  Without the flag nothing is read and the report is the byte-identical static one.',
   '',
+  '  Next commands: the text output ends with one "next: flowtrace <args>" line for each',
+  '  command the report points at, and --json adds the same as next: [{ argv, rule }]',
+  '  (an empty array when no rule fires). A seed at level none suggests cases --area <a>',
+  '  and scaffold --area <a> (rule seed-none). A readiness.areas inventory that exists',
+  '  suggests readiness --areas <path>, the path resolved from the configuration folder',
+  '  (rule readiness-areas). argv holds the arguments after the program name, keeps the',
+  '  --area value as this run received it and ends with this run\'s --config <path> when it',
+  '  had one. The text line quotes each argument for a POSIX shell, so it runs back',
+  '  unchanged. The trailer reads only this report, and the exit code does not change.',
+  '',
   'scope --area <file|name> [--json]',
   '  Lists the area\'s whole route universe before any edit, one line per route in the area',
   '  file\'s own order: the route key, its repo:file:line, "automation: yes|no" from',
@@ -673,11 +684,13 @@ const USAGE = [
   '  merely contains one of these words. The rows describe the fact snapshot, not the',
   '  source as it stands now, so stale facts warn on stderr in both modes and never change',
   '  the exit code. --json emits { schemaVersion: 1, area, freshness: { value, sets },',
-  '  routes: [{key, repo, file, line, automation, serverGate}] }, deterministic and with',
+  '  routes: [{key, repo, file, line, automation, serverGate}], next }, deterministic and with',
   '  no timestamp. Freshness reuses the extraction witnesses: value is matching, mismatched',
   '  or unknown, and each set names its repo with matching, head-stale, worktree-stale,',
   '  no-witness or not-observed. Exit 0 the area resolved, 2 a missing or unresolvable',
-  '  --area.',
+  '  --area. A route at automation: no suggests cover --area <a> as a "next: flowtrace',
+  '  <args>" line at the end of the text and in next (rule no-automation), in the form',
+  '  that cover gives its own next commands.',
   '',
   'affected [--diff <range>] [--staged] [--area <file|name>] [--all-routes] [--repo <id>]',
   '            [--json] [--playwright-args] [--dotnet-filter] [--max-share F] [--hops N]',
@@ -690,8 +703,16 @@ const USAGE = [
   '  the argument. --repo <id> limits the printed run list to one suite.',
   '  --playwright-args collapses it to one line a Playwright runner accepts unchanged;',
   '  --json emits { changed, universe, routes, seeds, specs, uncovered, reasons,',
-  '  fallbacks, widened }. Affected routes holding no evidence at all are printed as',
+  '  fallbacks, widened, next }. Affected routes holding no evidence at all are printed as',
   '  "uncovered-change" — the signal no coverage report gives at the moment of the diff.',
+  '  The output ends with one "next: flowtrace <args>" line for each command the report',
+  '  points at, in the form that cover gives its own next commands: scope --area <a> when',
+  '  an affected route holds no evidence (rule uncovered-routes), cover --area <a> when',
+  '  --dotnet-filter prints the empty whole-suite line (rule whole-suite), and check',
+  '  --area <a> when <area>.baseline.json is beside the area file (rule baseline). With',
+  '  --all-routes there is no area, so none of them is given. Under --playwright-args and',
+  '  --dotnet-filter the lines go to stderr, after the other stderr lines, and stdout',
+  '  keeps its one line.',
   '',
   '  --dotnet-filter prints the one expression `dotnet test --filter` takes instead of a',
   '  spec list: the C# test classes whose files reference a changed (or widened) type,',
@@ -2547,6 +2568,14 @@ function resolveAreaFile(value) {
   throw new Error(`no area file at ${display(value)} or ${display(named)}`);
 }
 
+/** The `next:` trailer lines, written to stdout or, beside a one-line answer, to stderr. */
+function writeNext(next, stream = 'stdout') {
+  for (const line of nextVerbsModule.nextLines(next)) {
+    if (stream === 'stderr') process.stderr.write(`${line}\n`);
+    else log(line);
+  }
+}
+
 async function runCover(config, options) {
   const area = resolveAreaFile(options.area);
   const factSets = loadFactSets(config);
@@ -2634,12 +2663,15 @@ async function runCover(config, options) {
     mkdirSync(dirname(resolve(options.md)), { recursive: true });
     writeFileSync(resolve(options.md), renderCoverMarkdown(report));
   }
+  const readinessAreas = config.readiness && config.readiness.areas && existsSync(config.readiness.areas) ? config.readiness.areas : null;
+  const next = nextVerbsModule.coverNext(report, { area: options.area, config: options.config, readinessAreas });
   if (options.json) {
-    log(JSON.stringify(report, null, 2));
+    log(JSON.stringify({ ...report, next }, null, 2));
     return finish(0);
   }
   log(renderCover(report, { color: colorEnabled() }));
   if (options.md) log(`\nmarkdown -> ${display(resolve(options.md))}`);
+  writeNext(next);
   return finish(0);
 }
 
@@ -2698,11 +2730,13 @@ async function runScope(config, options) {
     gatePatterns: config.scope.gatePatterns,
     freshness: { value: facts.value, sets: facts.sets },
   });
+  const next = nextVerbsModule.scopeNext(report, { area: options.area, config: options.config });
   if (options.json) {
-    log(JSON.stringify(report, null, 2));
+    log(JSON.stringify({ ...report, next }, null, 2));
     return finish(0);
   }
   log(renderScope(report));
+  writeNext(next);
   return finish(0);
 }
 
@@ -2847,12 +2881,20 @@ async function runAffected(config, options) {
     if (entry.kind === 'worktree') warn(entry.message);
   }
 
+  const dotnetLine = options.dotnetFilter ? dotnetArgs(report) : null;
+  const next = nextVerbsModule.affectedNext(report, {
+    area: area ? options.area : null,
+    config: options.config,
+    dotnetFilter: Boolean(options.dotnetFilter),
+    dotnetLine,
+    baselineExists: area ? existsSync(resolveBaselinePath(area)) : false,
+  });
   if (options.json) {
-    log(JSON.stringify(report, null, 2));
+    log(JSON.stringify({ ...report, next }, null, 2));
     return finish(report.exit);
   }
   if (options.dotnetFilter) {
-    const expression = dotnetArgs(report);
+    const expression = dotnetLine;
     if (expression) log(expression);
     // Only this answer's own rung is printed here: the spec-side rungs are about suites
     // this mode is not selecting, and `report.exit` already reports the dotnet verdict.
@@ -2861,7 +2903,9 @@ async function runAffected(config, options) {
       const rung = report.fallbacks.find((entry) => entry.rung === 'dotnet-filter');
       warn(`flowtrace: dotnet-filter${rung && rung.scope ? ` [${rung.scope}]` : ''}: ${report.dotnetFilter.reason}`);
     }
-    return finish(report.exit);
+    const code = finish(report.exit);
+    writeNext(next, 'stderr');
+    return code;
   }
   if (options.playwrightArgs) {
     const line = playwrightArgs(report, { repo: options.repo, repos: config.repos });
@@ -2870,9 +2914,12 @@ async function runAffected(config, options) {
     // cannot see is exactly the silent zero the --nx contract refuses.
     if (report.nx && report.nx.reason) warn(`flowtrace: ${report.nx.reason}`);
     for (const entry of report.fallbacks) warn(`flowtrace: ${entry.rung}${entry.scope ? ` [${entry.scope}]` : ''}: ${entry.reason}`);
-    return finish(report.exit);
+    const code = finish(report.exit);
+    writeNext(next, 'stderr');
+    return code;
   }
   log(renderAffected(report, { repo: options.repo }));
+  writeNext(next);
   return finish(report.exit);
 }
 

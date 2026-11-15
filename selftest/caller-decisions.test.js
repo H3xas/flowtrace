@@ -129,9 +129,11 @@ function withoutIdentity(text) {
 
 function same(env, args, { json = false } = {}) {
   const withFacts = env.run(args);
-  const plain = env.run(args, PLAIN);
+  const ran = env.run(args, PLAIN);
   assert.equal(withFacts.status, 0, withFacts.stderr);
-  assert.equal(plain.status, 0, plain.stderr);
+  assert.equal(ran.status, 0, ran.stderr);
+  // A next command repeats the --config path of its run, and the two runs name two files.
+  const plain = { ...ran, stdout: ran.stdout.split(PLAIN).join(CONFIG) };
   if (!json) {
     assert.equal(withFacts.stdout, plain.stdout, args.join(' '));
     return withFacts;
@@ -181,7 +183,7 @@ test('Caller decisions AC-3: caller facts leave trace, span and cover as they we
   const plain = env.run(runtime, PLAIN);
   assert.equal(withFacts.status, 0, withFacts.stderr);
   const left = withoutIdentity(withFacts.stdout).value;
-  const right = withoutIdentity(plain.stdout).value;
+  const right = withoutIdentity(plain.stdout.split(PLAIN).join(CONFIG)).value;
   const skipped = left.runtime.warnings.filter((warning) => !right.runtime.warnings.includes(warning));
   assert.deepEqual(skipped.map((warning) => warning.split(':')[0]), ['mobile', 'web']);
   left.runtime.warnings = right.runtime.warnings;
