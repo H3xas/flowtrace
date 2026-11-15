@@ -291,20 +291,23 @@ const USAGE = [
   '  children of its own, preventing a shared dependency (a repository, a shared service)',
   '  from printing its whole subtree once per caller. On by default; --no-fold prints every',
   '  occurrence in full. The trailer names the reduction,',
-  '  "folded 40 → 25 nodes", when folding actually removed something.',
+  '  "folded 40 → 25 nodes", when folding actually removed something. Folding applies to',
+  '  the terminal tree, --mermaid and --html only.',
+  '',
+  '  JSON output is never folded. The nodes and edges of --json, --graph and --area are',
+  '  the whole bounded walk: nodes.length equals stats.nodes, edges.length equals',
+  '  stats.edges, and no node is an `{ id, ref }` stub. --no-fold changes nothing there.',
   '',
   '  --graph forces the code-index hop everywhere the walk would otherwise leave a',
   '  reference unresolved. Used alone, it prints one JSON object `{ nodes, edges }`',
-  '  instead of the tree — every node',
-  '  carries a stable `id`, a folded node is `{ id, ref }` pointing at its first',
-  '  occurrence instead of repeating its subtree, and every edge is `{ from, to, via }`.',
-  '  Pass --json together with --graph to keep the full `flowtrace trace --json` shape',
-  '  (which also gains folded `{ id, ref }` node stubs) with the code-index hop forced;',
-  '  --json wins when both are given.',
+  '  instead of the tree — every node carries a stable `id` and its full record, and every',
+  '  edge is `{ from, to, via }`. Pass --json together with --graph to keep the full',
+  '  `flowtrace trace --json` shape with the code-index hop forced; --json wins when both',
+  '  are given.',
   '',
-  '  --mermaid prints a `flowchart LR` built from the same folded graph --graph prints as',
-  '  JSON: one shaped node per kind (route stadium, db sink cylinder, bus message hexagon,',
-  '  branch diamond, component/handler rounded, everything else a rectangle), grouped into',
+  '  --mermaid prints a `flowchart LR` of the walk, folded as the tree is: one shaped node',
+  '  per kind (route stadium, db sink cylinder, bus message hexagon, branch diamond,',
+  '  component/handler rounded, everything else a rectangle), grouped into',
   '  one subgraph per repository the walk crosses, edges labelled by `via`. Capped at 120',
   '  nodes; past the cap a trailing `%%` comment names how many were cut and points at',
   '  --max-nodes, which bounds the walk itself rather than this render cap. --html <file>',
@@ -1812,14 +1815,18 @@ function componentSpanJson(model) {
 const INVENTORY_KINDS = new Set(['page', 'component', 'service']);
 
 /**
- * `nodes`/`edges` are the folded graph: the first occurrence of a node in
- * full, every later occurrence a `{ id, ref }` stub with its subtree left out. `fold:
- * false` (`--no-fold`) returns the graph exactly as the walk produced it, one full
- * record per node, matching the unfolded shape byte for byte.
+ * The whole bounded walk, one full record per node, so `nodes` and `edges` are the lists
+ * `stats` counts. A consumer rebuilds the DAG from them; a folded `{ id, ref }` stub would
+ * leave the subtree it stands for to be found by id, and a repeated subtree would go
+ * missing from the counts a consumer can make. Folding stays a reading aid of the tree,
+ * `--mermaid` and `--html`.
  */
-function traceResult(result, options, foldedGraph, sourceFlow = null, view = 'dependency') {
-  const graph = foldedGraph(result, { fold: options.fold !== false, nodeFields: traceNodeFields });
-  const stubs = graph.nodes.filter((node) => node.kind === undefined).length;
+function wholeWalkGraph(result, foldedGraph) {
+  return foldedGraph(result, { fold: false, nodeFields: traceNodeFields });
+}
+
+function traceResult(result, foldedGraph, sourceFlow = null, view = 'dependency') {
+  const graph = wholeWalkGraph(result, foldedGraph);
   return {
     schemaVersion: 1,
     view,
@@ -1833,7 +1840,6 @@ function traceResult(result, options, foldedGraph, sourceFlow = null, view = 'de
     stats: result.stats,
     ...(sourceFlow ? { sourceFlow } : {}),
     ...(result.status ? { status: result.status } : {}),
-    ...(stubs > 0 ? { display: { fold: { stubs } } } : {}),
   };
 }
 
@@ -1905,7 +1911,7 @@ async function runTrace(config, options) {
       if (walked.error) return { key, error: walked.error, reason: walked.reason, ...(walked.frontier ? { frontier: walked.frontier } : {}) };
       markProviderHops(walked, factSets);
       const sourceFlow = view === 'source-flow' ? sourceFlowOf(walked, { factSets }) : null;
-      return { key, ...traceResult(walked, options, foldedGraph, sourceFlow, view) };
+      return { key, ...traceResult(walked, foldedGraph, sourceFlow, view) };
     });
     log(JSON.stringify(results, null, 2));
     if (!options.requireComplete) return 0;
@@ -1955,7 +1961,7 @@ async function runTrace(config, options) {
   }
   if (options.json) {
     const sourceFlow = view === 'source-flow' ? sourceFlowOf(result, { factSets }) : null;
-    log(JSON.stringify(traceResult(result, options, foldedGraph, sourceFlow, view), null, 2));
+    log(JSON.stringify(traceResult(result, foldedGraph, sourceFlow, view), null, 2));
     return finish(result);
   }
   if (options.html || options.mermaid) {
@@ -2000,16 +2006,14 @@ async function runTrace(config, options) {
     return finish(result);
   }
   if (options.graph) {
-    const graph = foldedGraph(result, { fold: options.fold !== false, nodeFields: traceNodeFields });
+    const graph = wholeWalkGraph(result, foldedGraph);
     const edges = graph.edges.map((edge) => ({ from: edge.from, to: edge.to, via: edge.via }));
-    const stubs = graph.nodes.filter((node) => node.kind === undefined).length;
     log(
       JSON.stringify(
         {
           nodes: graph.nodes,
           edges,
           ...(result.status ? { status: result.status } : {}),
-          ...(stubs > 0 ? { display: { fold: { stubs } } } : {}),
         },
         null,
         2,

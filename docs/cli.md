@@ -231,20 +231,23 @@ trace --area <file> [--require-complete]
   children of its own, preventing a shared dependency (a repository, a shared service)
   from printing its whole subtree once per caller. On by default; --no-fold prints every
   occurrence in full. The trailer names the reduction,
-  "folded 40 → 25 nodes", when folding actually removed something.
+  "folded 40 → 25 nodes", when folding actually removed something. Folding applies to
+  the terminal tree, --mermaid and --html only.
+
+  JSON output is never folded. The nodes and edges of --json, --graph and --area are
+  the whole bounded walk: nodes.length equals stats.nodes, edges.length equals
+  stats.edges, and no node is an `{ id, ref }` stub. --no-fold changes nothing there.
 
   --graph forces the code-index hop everywhere the walk would otherwise leave a
   reference unresolved. Used alone, it prints one JSON object `{ nodes, edges }`
-  instead of the tree — every node
-  carries a stable `id`, a folded node is `{ id, ref }` pointing at its first
-  occurrence instead of repeating its subtree, and every edge is `{ from, to, via }`.
-  Pass --json together with --graph to keep the full `flowtrace trace --json` shape
-  (which also gains folded `{ id, ref }` node stubs) with the code-index hop forced;
-  --json wins when both are given.
+  instead of the tree — every node carries a stable `id` and its full record, and every
+  edge is `{ from, to, via }`. Pass --json together with --graph to keep the full
+  `flowtrace trace --json` shape with the code-index hop forced; --json wins when both
+  are given.
 
-  --mermaid prints a `flowchart LR` built from the same folded graph --graph prints as
-  JSON: one shaped node per kind (route stadium, db sink cylinder, bus message hexagon,
-  branch diamond, component/handler rounded, everything else a rectangle), grouped into
+  --mermaid prints a `flowchart LR` of the walk, folded as the tree is: one shaped node
+  per kind (route stadium, db sink cylinder, bus message hexagon, branch diamond,
+  component/handler rounded, everything else a rectangle), grouped into
   one subgraph per repository the walk crosses, edges labelled by `via`. Capped at 120
   nodes; past the cap a trailing `%%` comment names how many were cut and points at
   --max-nodes, which bounds the walk itself rather than this render cap. --html <file>

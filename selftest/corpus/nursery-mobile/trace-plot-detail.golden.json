@@ -100,7 +100,50 @@
     },
     {
       "id": "n7",
-      "ref": "n4"
+      "repo": "mobile",
+      "kind": "service",
+      "ref": "PlotService",
+      "file": "src/app/features/plots/plot.service.ts",
+      "line": 6,
+      "via": "ctor",
+      "hops": 0,
+      "class": "PlotService",
+      "homeRepo": "mobile",
+      "methodDepth": 0
+    },
+    {
+      "id": "n8",
+      "repo": "mobile",
+      "kind": "method",
+      "ref": "PlotService.markHealthy",
+      "file": "src/app/features/plots/plot.service.ts",
+      "line": 51,
+      "via": "body",
+      "hops": 1,
+      "class": "PlotService",
+      "method": "markHealthy",
+      "homeRepo": "mobile",
+      "methodDepth": 0
+    },
+    {
+      "id": "n9",
+      "repo": "backend",
+      "kind": "route",
+      "ref": "POST nursery/v1/plots/*/health",
+      "file": "src/Controllers/PlotsController.cs",
+      "line": 69,
+      "via": "literal",
+      "hops": 0,
+      "caller": "PlotService.markHealthy",
+      "crossRepo": {
+        "from": "mobile",
+        "to": "backend",
+        "role": [
+          "api"
+        ]
+      },
+      "homeRepo": "backend",
+      "methodDepth": 0
     },
     {
       "id": "n10",
@@ -450,7 +493,23 @@
     },
     {
       "id": "n34",
-      "ref": "n21"
+      "repo": "backend",
+      "kind": "route",
+      "ref": "PUT nursery/v1/plots/*/label",
+      "file": "src/Controllers/PlotsController.cs",
+      "line": 21,
+      "via": "prefix",
+      "hops": 0,
+      "caller": "PlotService.replaceWatchers",
+      "crossRepo": {
+        "from": "mobile",
+        "to": "backend",
+        "role": [
+          "api"
+        ]
+      },
+      "homeRepo": "backend",
+      "methodDepth": 1
     },
     {
       "id": "n35",
@@ -484,11 +543,97 @@
     },
     {
       "id": "n37",
-      "ref": "n19"
+      "repo": "mobile",
+      "kind": "service",
+      "ref": "PlotService",
+      "file": "src/app/features/plots/plot.service.ts",
+      "line": 6,
+      "via": "di",
+      "hops": 1,
+      "class": "PlotService",
+      "homeRepo": "mobile",
+      "methodDepth": 0
+    },
+    {
+      "id": "n38",
+      "repo": "mobile",
+      "kind": "method",
+      "ref": "PlotService.relabel",
+      "file": "src/app/features/plots/plot.service.ts",
+      "line": 18,
+      "via": "body",
+      "hops": 2,
+      "class": "PlotService",
+      "method": "relabel",
+      "homeRepo": "mobile",
+      "methodDepth": 1
+    },
+    {
+      "id": "n39",
+      "repo": "backend",
+      "kind": "route",
+      "ref": "PUT nursery/v1/plots/*/label",
+      "file": "src/Controllers/PlotsController.cs",
+      "line": 21,
+      "via": "literal",
+      "hops": 0,
+      "caller": "PlotService.relabel",
+      "crossRepo": {
+        "from": "mobile",
+        "to": "backend",
+        "role": [
+          "api"
+        ]
+      },
+      "homeRepo": "backend",
+      "methodDepth": 1
     },
     {
       "id": "n40",
-      "ref": "n15"
+      "repo": "mobile",
+      "kind": "service",
+      "ref": "PlotService",
+      "file": "src/app/features/plots/plot.service.ts",
+      "line": 6,
+      "via": "di",
+      "hops": 1,
+      "class": "PlotService",
+      "homeRepo": "mobile",
+      "methodDepth": 0
+    },
+    {
+      "id": "n41",
+      "repo": "mobile",
+      "kind": "method",
+      "ref": "PlotService.waterPlot",
+      "file": "src/app/features/plots/plot.service.ts",
+      "line": 14,
+      "via": "body",
+      "hops": 2,
+      "class": "PlotService",
+      "method": "waterPlot",
+      "homeRepo": "mobile",
+      "methodDepth": 1
+    },
+    {
+      "id": "n42",
+      "repo": "backend",
+      "kind": "route",
+      "ref": "POST nursery/v1/plots/*/water",
+      "file": "src/Controllers/PlotsController.cs",
+      "line": 15,
+      "via": "literal",
+      "hops": 0,
+      "caller": "PlotService.waterPlot",
+      "crossRepo": {
+        "from": "mobile",
+        "to": "backend",
+        "role": [
+          "api"
+        ]
+      },
+      "homeRepo": "backend",
+      "methodDepth": 1
     },
     {
       "id": "n43",
@@ -782,15 +927,105 @@
     },
     {
       "id": "n62",
-      "ref": "n51"
+      "repo": "mobile",
+      "kind": "method",
+      "ref": "PlotService.loadSummary",
+      "file": "src/app/features/plots/plot.service.ts",
+      "line": 22,
+      "via": "body",
+      "hops": 1,
+      "class": "PlotService",
+      "method": "loadSummary",
+      "homeRepo": "mobile",
+      "methodDepth": 0
+    },
+    {
+      "id": "n63",
+      "repo": "backend",
+      "kind": "route",
+      "ref": "GET nursery/v1/plots/*/summary",
+      "file": "src/Controllers/PlotsController.cs",
+      "line": 27,
+      "via": "literal",
+      "hops": 0,
+      "caller": "PlotService.loadSummary",
+      "crossRepo": {
+        "from": "mobile",
+        "to": "backend",
+        "role": [
+          "api"
+        ]
+      },
+      "homeRepo": "backend",
+      "methodDepth": 0
     },
     {
       "id": "n64",
-      "ref": "n55"
+      "repo": "mobile",
+      "kind": "method",
+      "ref": "PlotService.loadForecast",
+      "file": "src/app/features/plots/plot.service.ts",
+      "line": 26,
+      "via": "body",
+      "hops": 1,
+      "class": "PlotService",
+      "method": "loadForecast",
+      "homeRepo": "mobile",
+      "methodDepth": 0
+    },
+    {
+      "id": "n65",
+      "repo": "backend",
+      "kind": "route",
+      "ref": "GET nursery/v1/plots/*/forecast",
+      "file": "src/Controllers/PlotsController.cs",
+      "line": 33,
+      "via": "literal",
+      "hops": 0,
+      "caller": "PlotService.loadForecast",
+      "crossRepo": {
+        "from": "mobile",
+        "to": "backend",
+        "role": [
+          "api"
+        ]
+      },
+      "homeRepo": "backend",
+      "methodDepth": 0
     },
     {
       "id": "n66",
-      "ref": "n59"
+      "repo": "mobile",
+      "kind": "method",
+      "ref": "PlotService.releaseLock",
+      "file": "src/app/features/plots/plot.service.ts",
+      "line": 30,
+      "via": "body",
+      "hops": 1,
+      "class": "PlotService",
+      "method": "releaseLock",
+      "homeRepo": "mobile",
+      "methodDepth": 0
+    },
+    {
+      "id": "n67",
+      "repo": "backend",
+      "kind": "route",
+      "ref": "DELETE nursery/v1/plots/*/lock",
+      "file": "src/Controllers/PlotsController.cs",
+      "line": 39,
+      "via": "literal",
+      "hops": 0,
+      "caller": "PlotService.releaseLock",
+      "crossRepo": {
+        "from": "mobile",
+        "to": "backend",
+        "role": [
+          "api"
+        ]
+      },
+      "homeRepo": "backend",
+      "methodDepth": 0
     },
     {
       "id": "n68",
@@ -828,27 +1063,201 @@
     },
     {
       "id": "n70",
-      "ref": "n12"
+      "repo": "mobile",
+      "kind": "method",
+      "ref": "PlotService.loadSeedlings",
+      "file": "src/app/features/plots/plot.service.ts",
+      "line": 10,
+      "via": "body",
+      "hops": 1,
+      "class": "PlotService",
+      "method": "loadSeedlings",
+      "homeRepo": "mobile",
+      "methodDepth": 0
+    },
+    {
+      "id": "n71",
+      "repo": "backend",
+      "kind": "route",
+      "ref": "GET nursery/v1/plots/*/seedlings",
+      "file": "src/Controllers/PlotsController.cs",
+      "line": 9,
+      "via": "literal",
+      "hops": 0,
+      "caller": "PlotService.loadSeedlings",
+      "crossRepo": {
+        "from": "mobile",
+        "to": "backend",
+        "role": [
+          "api"
+        ]
+      },
+      "homeRepo": "backend",
+      "methodDepth": 0
     },
     {
       "id": "n72",
-      "ref": "n16"
+      "repo": "mobile",
+      "kind": "method",
+      "ref": "PlotService.waterPlot",
+      "file": "src/app/features/plots/plot.service.ts",
+      "line": 14,
+      "via": "body",
+      "hops": 1,
+      "class": "PlotService",
+      "method": "waterPlot",
+      "homeRepo": "mobile",
+      "methodDepth": 0
+    },
+    {
+      "id": "n73",
+      "repo": "backend",
+      "kind": "route",
+      "ref": "POST nursery/v1/plots/*/water",
+      "file": "src/Controllers/PlotsController.cs",
+      "line": 15,
+      "via": "literal",
+      "hops": 0,
+      "caller": "PlotService.waterPlot",
+      "crossRepo": {
+        "from": "mobile",
+        "to": "backend",
+        "role": [
+          "api"
+        ]
+      },
+      "homeRepo": "backend",
+      "methodDepth": 0
     },
     {
       "id": "n74",
-      "ref": "n20"
+      "repo": "mobile",
+      "kind": "method",
+      "ref": "PlotService.relabel",
+      "file": "src/app/features/plots/plot.service.ts",
+      "line": 18,
+      "via": "body",
+      "hops": 1,
+      "class": "PlotService",
+      "method": "relabel",
+      "homeRepo": "mobile",
+      "methodDepth": 0
+    },
+    {
+      "id": "n75",
+      "repo": "backend",
+      "kind": "route",
+      "ref": "PUT nursery/v1/plots/*/label",
+      "file": "src/Controllers/PlotsController.cs",
+      "line": 21,
+      "via": "literal",
+      "hops": 0,
+      "caller": "PlotService.relabel",
+      "crossRepo": {
+        "from": "mobile",
+        "to": "backend",
+        "role": [
+          "api"
+        ]
+      },
+      "homeRepo": "backend",
+      "methodDepth": 0
     },
     {
       "id": "n76",
-      "ref": "n24"
+      "repo": "mobile",
+      "kind": "method",
+      "ref": "PlotService.addNote",
+      "file": "src/app/features/plots/plot.service.ts",
+      "line": 38,
+      "via": "body",
+      "hops": 1,
+      "class": "PlotService",
+      "method": "addNote",
+      "homeRepo": "mobile",
+      "methodDepth": 0
+    },
+    {
+      "id": "n77",
+      "repo": "backend",
+      "kind": "route",
+      "ref": "POST nursery/v1/plots/*/notes",
+      "file": "src/Controllers/PlotsController.cs",
+      "line": 51,
+      "via": "literal",
+      "hops": 0,
+      "caller": "PlotService.addNote",
+      "crossRepo": {
+        "from": "mobile",
+        "to": "backend",
+        "role": [
+          "api"
+        ]
+      },
+      "homeRepo": "backend",
+      "methodDepth": 0
     },
     {
       "id": "n78",
-      "ref": "n28"
+      "repo": "mobile",
+      "kind": "method",
+      "ref": "PlotService.exportPlot",
+      "file": "src/app/features/plots/plot.service.ts",
+      "line": 43,
+      "via": "body",
+      "hops": 1,
+      "class": "PlotService",
+      "method": "exportPlot",
+      "homeRepo": "mobile",
+      "methodDepth": 0
+    },
+    {
+      "id": "n79",
+      "repo": "mobile",
+      "kind": "route",
+      "ref": "GET nursery/v1/plots/*/export",
+      "file": "src/app/features/plots/plot.service.ts",
+      "line": 44,
+      "via": "literal",
+      "hops": 2,
+      "unresolved": true,
+      "caller": "PlotService.exportPlot",
+      "homeRepo": "mobile",
+      "methodDepth": 0
     },
     {
       "id": "n80",
-      "ref": "n32"
+      "repo": "mobile",
+      "kind": "method",
+      "ref": "PlotService.replaceWatchers",
+      "file": "src/app/features/plots/plot.service.ts",
+      "line": 47,
+      "via": "body",
+      "hops": 1,
+      "class": "PlotService",
+      "method": "replaceWatchers",
+      "homeRepo": "mobile",
+      "methodDepth": 0
+    },
+    {
+      "id": "n82",
+      "repo": "backend",
+      "kind": "route",
+      "ref": "PUT nursery/v1/plots/*/label",
+      "file": "src/Controllers/PlotsController.cs",
+      "line": 21,
+      "via": "prefix",
+      "hops": 0,
+      "caller": "PlotService.replaceWatchers",
+      "crossRepo": {
+        "from": "mobile",
+        "to": "backend",
+        "role": [
+          "api"
+        ]
+      },
+      "homeRepo": "backend",
+      "methodDepth": 0
     }
   ],
   "edges": [
@@ -921,6 +1330,30 @@
           "line": 9
         }
       ]
+    },
+    {
+      "from": "n7",
+      "to": "n8",
+      "via": "body",
+      "fromRepo": "mobile",
+      "toRepo": "mobile"
+    },
+    {
+      "from": "n8",
+      "to": "n9",
+      "via": "literal",
+      "fromRepo": "mobile",
+      "toRepo": "backend",
+      "evidence": [
+        {
+          "key": "[\"mobile\",\"gateway_call\",\"src/app/features/plots/plot.service.ts\",52,\"PlotService\",\"markHealthy\",\"POST\",\"nursery/v1/plots/${plotId}/health\"]",
+          "repo": "mobile",
+          "type": "gateway_call",
+          "file": "src/app/features/plots/plot.service.ts",
+          "line": 52
+        }
+      ],
+      "caller": "PlotService.markHealthy"
     },
     {
       "from": "n1",
@@ -1235,11 +1668,77 @@
       "toRepo": "mobile"
     },
     {
+      "from": "n37",
+      "to": "n38",
+      "via": "body",
+      "fromRepo": "mobile",
+      "toRepo": "mobile",
+      "evidence": [
+        {
+          "key": "[\"mobile\",\"method_call\",\"src/app/features/plots/plot-detail.page.ts\",66,\"PlotDetailPage\",\"prepareTend\",\"PlotService\",\"relabel\"]",
+          "repo": "mobile",
+          "type": "method_call",
+          "file": "src/app/features/plots/plot-detail.page.ts",
+          "line": 66
+        }
+      ]
+    },
+    {
+      "from": "n38",
+      "to": "n39",
+      "via": "literal",
+      "fromRepo": "mobile",
+      "toRepo": "backend",
+      "evidence": [
+        {
+          "key": "[\"mobile\",\"gateway_call\",\"src/app/features/plots/plot.service.ts\",19,\"PlotService\",\"relabel\",\"PUT\",\"nursery/v1/plots/${plotId}/label\"]",
+          "repo": "mobile",
+          "type": "gateway_call",
+          "file": "src/app/features/plots/plot.service.ts",
+          "line": 19
+        }
+      ],
+      "caller": "PlotService.relabel"
+    },
+    {
       "from": "n35",
       "to": "n40",
       "via": "di",
       "fromRepo": "mobile",
       "toRepo": "mobile"
+    },
+    {
+      "from": "n40",
+      "to": "n41",
+      "via": "body",
+      "fromRepo": "mobile",
+      "toRepo": "mobile",
+      "evidence": [
+        {
+          "key": "[\"mobile\",\"method_call\",\"src/app/features/plots/plot-detail.page.ts\",62,\"PlotDetailPage\",\"onTend\",\"PlotService\",\"waterPlot\"]",
+          "repo": "mobile",
+          "type": "method_call",
+          "file": "src/app/features/plots/plot-detail.page.ts",
+          "line": 62
+        }
+      ]
+    },
+    {
+      "from": "n41",
+      "to": "n42",
+      "via": "literal",
+      "fromRepo": "mobile",
+      "toRepo": "backend",
+      "evidence": [
+        {
+          "key": "[\"mobile\",\"gateway_call\",\"src/app/features/plots/plot.service.ts\",15,\"PlotService\",\"waterPlot\",\"POST\",\"nursery/v1/plots/${plotId}/water\"]",
+          "repo": "mobile",
+          "type": "gateway_call",
+          "file": "src/app/features/plots/plot.service.ts",
+          "line": 15
+        }
+      ],
+      "caller": "PlotService.waterPlot"
     },
     {
       "from": "n1",
@@ -1453,6 +1952,23 @@
       "toRepo": "mobile"
     },
     {
+      "from": "n62",
+      "to": "n63",
+      "via": "literal",
+      "fromRepo": "mobile",
+      "toRepo": "backend",
+      "evidence": [
+        {
+          "key": "[\"mobile\",\"gateway_call\",\"src/app/features/plots/plot.service.ts\",23,\"PlotService\",\"loadSummary\",\"GET\",\"nursery/v1/plots/${plotId}/summary\"]",
+          "repo": "mobile",
+          "type": "gateway_call",
+          "file": "src/app/features/plots/plot.service.ts",
+          "line": 23
+        }
+      ],
+      "caller": "PlotService.loadSummary"
+    },
+    {
       "from": "n61",
       "to": "n64",
       "via": "body",
@@ -1460,11 +1976,45 @@
       "toRepo": "mobile"
     },
     {
+      "from": "n64",
+      "to": "n65",
+      "via": "literal",
+      "fromRepo": "mobile",
+      "toRepo": "backend",
+      "evidence": [
+        {
+          "key": "[\"mobile\",\"gateway_call\",\"src/app/features/plots/plot.service.ts\",27,\"PlotService\",\"loadForecast\",\"GET\",\"nursery/v1/plots/${plotId}/forecast\"]",
+          "repo": "mobile",
+          "type": "gateway_call",
+          "file": "src/app/features/plots/plot.service.ts",
+          "line": 27
+        }
+      ],
+      "caller": "PlotService.loadForecast"
+    },
+    {
       "from": "n61",
       "to": "n66",
       "via": "body",
       "fromRepo": "mobile",
       "toRepo": "mobile"
+    },
+    {
+      "from": "n66",
+      "to": "n67",
+      "via": "literal",
+      "fromRepo": "mobile",
+      "toRepo": "backend",
+      "evidence": [
+        {
+          "key": "[\"mobile\",\"gateway_call\",\"src/app/features/plots/plot.service.ts\",31,\"PlotService\",\"releaseLock\",\"DELETE\",\"nursery/v1/plots/${plotId}/lock\"]",
+          "repo": "mobile",
+          "type": "gateway_call",
+          "file": "src/app/features/plots/plot.service.ts",
+          "line": 31
+        }
+      ],
+      "caller": "PlotService.releaseLock"
     },
     {
       "from": "n61",
@@ -1498,11 +2048,45 @@
       "toRepo": "mobile"
     },
     {
+      "from": "n70",
+      "to": "n71",
+      "via": "literal",
+      "fromRepo": "mobile",
+      "toRepo": "backend",
+      "evidence": [
+        {
+          "key": "[\"mobile\",\"gateway_call\",\"src/app/features/plots/plot.service.ts\",11,\"PlotService\",\"loadSeedlings\",\"GET\",\"nursery/v1/plots/${id}/seedlings\"]",
+          "repo": "mobile",
+          "type": "gateway_call",
+          "file": "src/app/features/plots/plot.service.ts",
+          "line": 11
+        }
+      ],
+      "caller": "PlotService.loadSeedlings"
+    },
+    {
       "from": "n61",
       "to": "n72",
       "via": "body",
       "fromRepo": "mobile",
       "toRepo": "mobile"
+    },
+    {
+      "from": "n72",
+      "to": "n73",
+      "via": "literal",
+      "fromRepo": "mobile",
+      "toRepo": "backend",
+      "evidence": [
+        {
+          "key": "[\"mobile\",\"gateway_call\",\"src/app/features/plots/plot.service.ts\",15,\"PlotService\",\"waterPlot\",\"POST\",\"nursery/v1/plots/${plotId}/water\"]",
+          "repo": "mobile",
+          "type": "gateway_call",
+          "file": "src/app/features/plots/plot.service.ts",
+          "line": 15
+        }
+      ],
+      "caller": "PlotService.waterPlot"
     },
     {
       "from": "n61",
@@ -1512,11 +2096,45 @@
       "toRepo": "mobile"
     },
     {
+      "from": "n74",
+      "to": "n75",
+      "via": "literal",
+      "fromRepo": "mobile",
+      "toRepo": "backend",
+      "evidence": [
+        {
+          "key": "[\"mobile\",\"gateway_call\",\"src/app/features/plots/plot.service.ts\",19,\"PlotService\",\"relabel\",\"PUT\",\"nursery/v1/plots/${plotId}/label\"]",
+          "repo": "mobile",
+          "type": "gateway_call",
+          "file": "src/app/features/plots/plot.service.ts",
+          "line": 19
+        }
+      ],
+      "caller": "PlotService.relabel"
+    },
+    {
       "from": "n61",
       "to": "n76",
       "via": "body",
       "fromRepo": "mobile",
       "toRepo": "mobile"
+    },
+    {
+      "from": "n76",
+      "to": "n77",
+      "via": "literal",
+      "fromRepo": "mobile",
+      "toRepo": "backend",
+      "evidence": [
+        {
+          "key": "[\"mobile\",\"gateway_call\",\"src/app/features/plots/plot.service.ts\",39,\"PlotService\",\"addNote\",\"POST\",\"nursery/v1/plots/${plotId}/notes\"]",
+          "repo": "mobile",
+          "type": "gateway_call",
+          "file": "src/app/features/plots/plot.service.ts",
+          "line": 39
+        }
+      ],
+      "caller": "PlotService.addNote"
     },
     {
       "from": "n61",
@@ -1526,11 +2144,45 @@
       "toRepo": "mobile"
     },
     {
+      "from": "n78",
+      "to": "n79",
+      "via": "literal",
+      "fromRepo": "mobile",
+      "toRepo": "mobile",
+      "evidence": [
+        {
+          "key": "[\"mobile\",\"gateway_call\",\"src/app/features/plots/plot.service.ts\",44,\"PlotService\",\"exportPlot\",\"GET\",\"nursery/v1/plots/${plotId}/export\"]",
+          "repo": "mobile",
+          "type": "gateway_call",
+          "file": "src/app/features/plots/plot.service.ts",
+          "line": 44
+        }
+      ],
+      "caller": "PlotService.exportPlot"
+    },
+    {
       "from": "n61",
       "to": "n80",
       "via": "body",
       "fromRepo": "mobile",
       "toRepo": "mobile"
+    },
+    {
+      "from": "n80",
+      "to": "n82",
+      "via": "prefix",
+      "fromRepo": "mobile",
+      "toRepo": "backend",
+      "evidence": [
+        {
+          "key": "[\"mobile\",\"gateway_call\",\"src/app/features/plots/plot.service.ts\",48,\"PlotService\",\"replaceWatchers\",\"PUT\",\"nursery/v1/plots/${plotId}/${this.watchKind()}\"]",
+          "repo": "mobile",
+          "type": "gateway_call",
+          "file": "src/app/features/plots/plot.service.ts",
+          "line": 48
+        }
+      ],
+      "caller": "PlotService.replaceWatchers"
     }
   ],
   "sinks": [],
@@ -1652,10 +2304,5 @@
       }
     ],
     "identity": "sha256:47e04f513d481cacf8fc66e818c6b9045b02b7c35d0028530680372f5e5e5c88"
-  },
-  "display": {
-    "fold": {
-      "stubs": 13
-    }
   }
 }

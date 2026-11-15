@@ -52,7 +52,8 @@ Two things keep the tree readable:
 
 - **Folding.** The first time a node appears it prints in full; every later appearance is
   one line pointing at the first. A repository shared by nine callers prints its subtree
-  once, not nine times. `--no-fold` turns this off.
+  once, not nine times. `--no-fold` turns this off. JSON output (`--json`, `--graph`,
+  `--area`) is never folded: its node and edge lists are the whole walk.
 - **Sinks.** A node that writes to a database, publishes a message, pushes over SignalR or
   calls out over HTTP is a **sink** — the observable end of a path. Everything between the
   route and a sink is plumbing.
