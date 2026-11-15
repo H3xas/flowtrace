@@ -13,3 +13,9 @@
   end is named byte for byte, and no path is trimmed. Untracked paths are named from the top
   level of the working tree, as the diff names every other path. A `split` rename row keeps
   the old path in `oldPath`.
+
+### Options
+
+- `flowtrace --version` prints the package version and exits 0. It needs no configuration file
+  and wins over a command and over `--help`. The single-file build prints the same version and
+  writes it in `generatedFrom`.

@@ -37,6 +37,8 @@ options:
   --repo <id>      scope extraction or point/start resolution to one repository
   --config <path>  use this configuration file instead of ./flowtrace.config.json
   -h, --help       show this message
+  --version        print the package version and exit 0; it needs no configuration file
+                   and wins over a command and over --help
 
 extract [--repo <id>]
   Reads every configured repository, or the one named, and writes out/facts/<repo>.json.

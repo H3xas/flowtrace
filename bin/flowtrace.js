@@ -58,6 +58,7 @@ import * as playwrightExtractor from '../lib/extract/playwright.js';
 import * as pwTitlesModule from '../lib/extract/pw-titles.js';
 import * as webExtractor from '../lib/extract/web.js';
 import { CONTROL_EVIDENCE_VERSION } from '../lib/control-evidence.js';
+import { packageVersion } from '../lib/version.js';
 
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const COMMANDS = new Set([
@@ -97,6 +98,8 @@ const USAGE = [
   '  --repo <id>      scope extraction or point/start resolution to one repository',
   '  --config <path>  use this configuration file instead of ./flowtrace.config.json',
   '  -h, --help       show this message',
+  '  --version        print the package version and exit 0; it needs no configuration file',
+  '                   and wins over a command and over --help',
   '',
   'extract [--repo <id>]',
   '  Reads every configured repository, or the one named, and writes out/facts/<repo>.json.',
@@ -842,12 +845,7 @@ const USAGE = [
 class UsageError extends Error {}
 
 function version() {
-  try {
-    const manifest = JSON.parse(readFileSync(joinPath(PACKAGE_ROOT, 'package.json'), 'utf8'));
-    return manifest.version ?? '0.0.0';
-  } catch {
-    return '0.0.0';
-  }
+  return packageVersion();
 }
 
 function display(target) {
@@ -880,6 +878,7 @@ function parseArgs(argv) {
     repo: undefined,
     config: undefined,
     help: false,
+    version: false,
     depth: undefined,
     maxNodes: undefined,
     seeds: false,
@@ -942,7 +941,11 @@ function parseArgs(argv) {
   const positional = [];
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
-    if (argument === '-h' || argument === '--help') {
+    if (argument === '--version') {
+      // Nothing after --version is read: the version answers whatever else the line asks.
+      options.version = true;
+      break;
+    } else if (argument === '-h' || argument === '--help') {
       options.help = true;
     } else if (argument === '--seeds') {
       options.seeds = true;
@@ -3032,6 +3035,10 @@ async function main() {
     options = parseArgs(process.argv.slice(2));
   } catch (error) {
     return usage(error.message);
+  }
+  if (options.version) {
+    log(packageVersion());
+    return 0;
   }
   if (options.help) {
     log(USAGE);
