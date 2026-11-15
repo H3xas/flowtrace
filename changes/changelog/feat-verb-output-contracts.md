@@ -25,3 +25,12 @@
 - A new optional `readiness.areas` key names the area inventory that `readiness` reads when
   the command has no `--areas`. A relative value resolves against the folder of the
   configuration file, and an explicit `--areas` wins over the key.
+
+### The walk
+
+- `trace --starts <file>` walks many starts in one process over one load of the facts and one
+  trace index, and writes one JSON array with one record for each start, in file order. A
+  resolved record is the single-start `--json` record plus a `start` field. An ambiguous start
+  gives an `ambiguous` record with the sorted candidate list. `--start-match first|all` walks
+  the first candidate or each one, and a `<start><TAB><file>` line walks the candidate that
+  file declares. With `--require-complete` the exits follow `--area`.

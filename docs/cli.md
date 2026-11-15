@@ -127,6 +127,8 @@ trace <start> [--depth N] [--max-nodes N] [--seeds] [--graph] [--json] [--expand
             [--from-handler <selector>] [--cover-overlay] [--specs <list|file>]
             [--view dependency|source-flow] [--require-complete]
 trace --area <file> [--require-complete]
+trace --starts <file> [--start-match first|all] [--seeds] [--graph] [--json] [--expand]
+            [--depth N] [--max-nodes N] [--repo <id>] [--unscoped] [--require-complete]
   --view picks the projection. The default, dependency, groups the calls of each body by
   callee and is not in call order; the line that opens its tree says so. source-flow prints
   each call at its own call site, in the order the source supports, marks guards, loops,
@@ -160,6 +162,21 @@ trace --area <file> [--require-complete]
   and emits one JSON array, one entry per key. A hop located at a line where an
   externally supplied fact is stated prints [provider]; --json and --graph nodes carry
   provider: true for the same hops.
+
+  --starts walks many starts in one process: it loads the facts and builds the trace index
+  once, then writes one JSON array with one record for each start, in file order. The file
+  holds one start per line, LF or CRLF; blank lines and # comments are skipped. A line
+  <start><TAB><file> walks the candidate that the repository-relative <file> declares. A
+  resolved record is the `trace "<start>" --json` record plus a start field, and with
+  --graph it is the `trace "<start>" --graph --json` record; --json changes nothing. A start
+  that names more than one declaration gives { start, status: "ambiguous", ambiguous:
+  [...] } with the sorted candidate list. --start-match first walks the first candidate of
+  that list, and --start-match all gives one record for each candidate, in that order. A
+  start that does not resolve, or a file that no candidate declares, gives { start, status:
+  "unresolved", reason, message }. The exit is 0. With --require-complete, an unresolved
+  start gives exit 2 and a failed walk gives exit 4, as --area does; an ambiguous start
+  never changes the exit. --starts with a start, --area, --from-handler, --cover-overlay,
+  --mermaid or --html is a usage error (exit 2), and so is --start-match without --starts.
 
   Pages of a component: a web component start also prints one [mount] hop for each page
   that shows it, as "page <browser path>" at the file:line of its route, with the source

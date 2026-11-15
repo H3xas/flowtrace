@@ -24,6 +24,7 @@ import * as casesModule from '../lib/cases.js';
 import * as chainsModule from '../lib/chains.js';
 import * as checkModule from '../lib/check.js';
 import * as componentPagesModule from '../lib/component-pages.js';
+import * as traceStartsModule from '../lib/trace-starts.js';
 import * as componentSpanModule from '../lib/component-span.js';
 import * as coverModule from '../lib/cover.js';
 import * as decisionsModule from '../lib/decisions.js';
@@ -188,6 +189,8 @@ const USAGE = [
   '            [--from-handler <selector>] [--cover-overlay] [--specs <list|file>]',
   '            [--view dependency|source-flow] [--require-complete]',
   'trace --area <file> [--require-complete]',
+  'trace --starts <file> [--start-match first|all] [--seeds] [--graph] [--json] [--expand]',
+  '            [--depth N] [--max-nodes N] [--repo <id>] [--unscoped] [--require-complete]',
   '  --view picks the projection. The default, dependency, groups the calls of each body by',
   '  callee and is not in call order; the line that opens its tree says so. source-flow prints',
   '  each call at its own call site, in the order the source supports, marks guards, loops,',
@@ -221,6 +224,21 @@ const USAGE = [
   '  and emits one JSON array, one entry per key. A hop located at a line where an',
   '  externally supplied fact is stated prints [provider]; --json and --graph nodes carry',
   '  provider: true for the same hops.',
+  '',
+  '  --starts walks many starts in one process: it loads the facts and builds the trace index',
+  '  once, then writes one JSON array with one record for each start, in file order. The file',
+  '  holds one start per line, LF or CRLF; blank lines and # comments are skipped. A line',
+  '  <start><TAB><file> walks the candidate that the repository-relative <file> declares. A',
+  '  resolved record is the `trace "<start>" --json` record plus a start field, and with',
+  '  --graph it is the `trace "<start>" --graph --json` record; --json changes nothing. A start',
+  '  that names more than one declaration gives { start, status: "ambiguous", ambiguous:',
+  '  [...] } with the sorted candidate list. --start-match first walks the first candidate of',
+  '  that list, and --start-match all gives one record for each candidate, in that order. A',
+  '  start that does not resolve, or a file that no candidate declares, gives { start, status:',
+  '  "unresolved", reason, message }. The exit is 0. With --require-complete, an unresolved',
+  '  start gives exit 2 and a failed walk gives exit 4, as --area does; an ambiguous start',
+  '  never changes the exit. --starts with a start, --area, --from-handler, --cover-overlay,',
+  '  --mermaid or --html is a usage error (exit 2), and so is --start-match without --starts.',
   '',
   '  Pages of a component: a web component start also prints one [mount] hop for each page',
   '  that shows it, as "page <browser path>" at the file:line of its route, with the source',
@@ -895,6 +913,8 @@ function parseArgs(argv) {
     fromHandler: undefined,
     fold: true,
     area: undefined,
+    starts: undefined,
+    startMatch: undefined,
     areas: undefined,
     md: undefined,
     packets: undefined,
@@ -1116,6 +1136,14 @@ function parseArgs(argv) {
       const value = argument.startsWith('--area=') ? argument.slice('--area='.length) : argv[++index];
       if (value === undefined || value.startsWith('-')) throw new UsageError('--area requires a file');
       options.area = value;
+    } else if (argument === '--starts' || argument.startsWith('--starts=')) {
+      const value = argument.startsWith('--starts=') ? argument.slice('--starts='.length) : argv[++index];
+      if (value === undefined || value.startsWith('-')) throw new UsageError('--starts requires a file');
+      options.starts = value;
+    } else if (argument === '--start-match' || argument.startsWith('--start-match=')) {
+      const value = argument.startsWith('--start-match=') ? argument.slice('--start-match='.length) : argv[++index];
+      if (value !== 'first' && value !== 'all') throw new UsageError('--start-match takes first or all');
+      options.startMatch = value;
     } else if (argument === '--areas' || argument.startsWith('--areas=')) {
       const value = argument.startsWith('--areas=') ? argument.slice('--areas='.length) : argv[++index];
       if (value === undefined || value.startsWith('-')) throw new UsageError('--areas requires a file');
@@ -1818,7 +1846,7 @@ function componentSpanJson(model) {
   };
 }
 
-const INVENTORY_KINDS = new Set(['page', 'component', 'service']);
+const { INVENTORY_KINDS } = traceStartsModule;
 
 /**
  * The whole bounded walk, one full record per node, so `nodes` and `edges` are the lists
@@ -1903,6 +1931,31 @@ async function runTrace(config, options) {
     for (const line of requireCompleteLines(walked.status, label)) process.stderr.write(`${line}\n`);
     return 4;
   };
+
+  if (options.starts) {
+    const entries = traceStartsModule.parseStartsFile(readFileSync(options.starts, 'utf8'));
+    const outcomes = traceStartsModule.traceStarts(factSets, entries, {
+      shared,
+      seeds: options.seeds,
+      expand: options.expand,
+      startMatch: options.startMatch ?? null,
+      pagesOf: (node, index) => componentPagesModule.pagesOf(factSets, node, { index, repos: config.repos }),
+    });
+    const records = outcomes.map(({ start, record, walked }) => {
+      if (record) return record;
+      markProviderHops(walked, factSets);
+      const sourceFlow = view === 'source-flow' ? sourceFlowOf(walked, { factSets }) : null;
+      return { start, ...traceResult(walked, foldedGraph, sourceFlow, view) };
+    });
+    log(JSON.stringify(records, null, 2));
+    if (!options.requireComplete) return 0;
+    const failed = outcomes.filter(({ walked }) => walked && walked.status && walkFails(walked.status));
+    for (const { start, walked } of failed) {
+      for (const line of requireCompleteLines(walked.status, start)) process.stderr.write(`${line}\n`);
+    }
+    if (outcomes.some(({ record }) => record && record.status === 'unresolved')) return 2;
+    return failed.length > 0 ? 4 : 0;
+  }
 
   if (options.area) {
     const keys = readFileSync(options.area, 'utf8')
@@ -3058,8 +3111,23 @@ async function main() {
   ) {
     return usage('--require-complete is a trace, span or chains option');
   }
-  if (options.command === 'trace' && !options.start && !options.area) {
-    return usage('trace requires a start, or --area <file>');
+  if (options.startMatch !== undefined && !options.starts) {
+    return usage('--start-match requires --starts <file>');
+  }
+  if (options.starts !== undefined) {
+    if (options.command !== 'trace') return usage('--starts is a trace option');
+    const clashes = [
+      options.start !== undefined ? 'a start' : null,
+      options.area !== undefined ? '--area' : null,
+      options.fromHandler !== undefined ? '--from-handler' : null,
+      options.coverOverlay ? '--cover-overlay' : null,
+      options.mermaid ? '--mermaid' : null,
+      options.html !== undefined ? '--html' : null,
+    ].filter(Boolean);
+    if (clashes.length > 0) return usage(`--starts cannot combine with ${clashes.join(', ')}`);
+  }
+  if (options.command === 'trace' && !options.start && !options.area && !options.starts) {
+    return usage('trace requires a start, --area <file> or --starts <file>');
   }
   if (options.command === 'routes-of' && !options.start) {
     return usage('routes-of requires a point');
