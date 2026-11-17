@@ -79,7 +79,13 @@ function extract() {
 function affected(extra) {
   const run = cli(['affected', '--all-routes', '--json', ...extra]);
   const report = JSON.parse(run.stdout);
-  assert.equal(run.status, 0, `affected ${extra.join(' ')}: exit ${run.status}, ${JSON.stringify(report.fallbacks)} ${JSON.stringify(report.reasons)}`);
+  // The corpus ships no code index, so some walks stop, and a stopped walk ends the run at
+  // exit 4 with its own rung. Any other rung or reason would be a real widening.
+  const stoppedOnly = report.incompleteWalk !== undefined && report.fallbacks.length === 0 && report.reasons.length === 0;
+  assert.ok(
+    run.status === 0 || (run.status === 4 && stoppedOnly),
+    `affected ${extra.join(' ')}: exit ${run.status}, ${JSON.stringify(report.fallbacks)} ${JSON.stringify(report.reasons)}`,
+  );
   return report;
 }
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { REPO_ROOT, copyFixture, runCli } from './helpers.js';
+import { REPO_ROOT, copyFixture, runCli, asEarlierFacts } from './helpers.js';
 import { captureFacts } from './corpus/lantern-depot/capture.mjs';
 import { normaliseTemplate, requestIndex } from '../lib/skeleton.js';
 
@@ -23,7 +23,7 @@ function factsOf(facts, type, spec, title) {
 }
 
 function requestsOf(facts, spec, title) {
-  return factsOf(facts, 'pw_request', spec, title);
+  return factsOf(facts, 'pw_request', spec, title).map(({ testLine, ...rest }) => rest);
 }
 
 function request(spec, title, fields) {
@@ -232,9 +232,30 @@ test('Helper request evidence AC-5: a followed fact carries receiver and chain f
   git('commit', '-q', '-m', 'initial');
   appendFileSync(join(dir, 'backend', 'src', 'Controllers', 'CrateController.cs'), '// a changed line\n');
   const hit = runCli(['affected', '--area', 'lantern.area.txt', '--json', '--config', CONFIG], { cwd: dir });
-  assert.equal(hit.status, 0, hit.stderr);
-  const specs = JSON.parse(hit.stdout).specs.map((row) => row.spec).sort();
-  assert.deepEqual(specs, ['tests/audit.spec.ts', 'tests/depth.spec.ts']);
+  // The walks stop where no code index answers, so each route whose walk reached no
+  // changed file is selected as well: the part not read can reach the change.
+  assert.equal(hit.status, 4, hit.stderr);
+  const report = JSON.parse(hit.stdout);
+  const specs = report.specs.map((row) => row.spec);
+  for (const spec of ['tests/audit.spec.ts', 'tests/depth.spec.ts']) assert.ok(specs.includes(spec), spec);
+  const added = report.routes.filter((route) => route.reason === 'incomplete-walk');
+  assert.deepEqual(added.map((route) => route.key).sort(), [
+    'DELETE depot/v1/shelves/*',
+    'GET depot/v1/shelves/count',
+    'POST depot/v1/audit/*',
+    'POST depot/v1/bins/*/close',
+    'POST depot/v1/bins/*/open',
+    'PUT depot/v1/bins/*/label',
+    'PUT depot/v1/shelves/*',
+  ]);
+  for (const route of added) {
+    assert.deepEqual(route.walk, { traversal: 'unknown', stops: { 'provider-unavailable': 1 } }, route.key);
+    assert.deepEqual(route.changed, [], route.key);
+  }
+  const hits = report.routes.filter((route) => route.reason === undefined).map((route) => route.key).sort();
+  assert.deepEqual(hits, ['DELETE depot/v2/crates/*', 'POST depot/v2/crates/*/close']);
+  assert.equal(report.incompleteWalk.rung, 'incomplete-walk');
+  assert.deepEqual(report.incompleteWalk.routes, added.map((route) => route.key).sort());
 });
 
 test('Helper request evidence AC-6: a helper that stubs a route is never entered and gives no request', (t) => {
@@ -248,7 +269,7 @@ test('Helper request evidence AC-6: a helper that stubs a route is never entered
   const now = captureFacts(join(REPO_ROOT, 'bin', 'flowtrace.js'));
   for (const name of Object.keys(BASE_FACTS)) {
     const stubs = (set) => set.filter((candidate) => candidate.type === 'pw_stub');
-    assert.deepEqual(stubs(now[name]), stubs(BASE_FACTS[name]), name);
+    assert.deepEqual(stubs(asEarlierFacts(now[name])), stubs(BASE_FACTS[name]), name);
   }
 });
 
@@ -350,6 +371,6 @@ test('Helper request evidence AC-9: a direct request keeps its base shape, and t
   const now = captureFacts(join(REPO_ROOT, 'bin', 'flowtrace.js'));
   assert.deepEqual(Object.keys(now), Object.keys(BASE_FACTS));
   for (const name of Object.keys(BASE_FACTS)) {
-    assert.deepEqual(withoutAdded(now[name], ADDED_FACTS[name]), BASE_FACTS[name], name);
+    assert.deepEqual(withoutAdded(asEarlierFacts(now[name]), ADDED_FACTS[name]), BASE_FACTS[name], name);
   }
 });

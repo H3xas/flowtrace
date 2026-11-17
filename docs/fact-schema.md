@@ -65,8 +65,8 @@ extractor read never carries it. The absence is the mark, and a provider cannot 
 | `message_class` | `name`, `fqn` | a message type is declared |
 | `di_binding` | `iface`, `impl` | an interface is registered to an implementation |
 | `ctor_field` | `class`, `field`, `paramType` | a class holds a constructor-injected field; with `method`, a parameter the framework injects into that one handler |
-| `method_call` | `class`, `method`, `field`, `calledMethod` | a body calls a member on an injected field; optional `receiverType` names the receiver's type when the field is not a constructor field. A link of a member-access chain such as `_store.Find(id).Close()` gives one fact with `receiverType` when the static type of its receiver is known and the repository declares exactly one target; on a mobile fact, `field` keeps the local type spelling, and optional `source` and `imported` carry the same import provenance as the `injects` fact, with `unresolved: "mobile-declaration-unresolved"` for an unsupported form; optional `static: true` marks a mobile call on a class name (`Helper.member(...)`), where `field` is that name as written and the call carries the same provenance fields. A fact set carrying `controlEvidence` also gives every `method_call` a `column` and a `control` (see [Control evidence](#control-evidence)) |
-| `method_span` | `class`, `method`, `endLine` | a method body's extent; optional `paramTypes` lists the signature's parameter types as written |
+| `method_call` | `class`, `method`, `field`, `calledMethod` | a body calls a member on an injected field; optional `receiverType` names the receiver's type when the field is not a constructor field. A link of a member-access chain such as `_store.Find(id).Close()` gives one fact with `receiverType` when the static type of its receiver is known and the repository declares exactly one target; on a mobile fact, `field` keeps the local type spelling, and optional `source` and `imported` carry the same import provenance as the `injects` fact, with `unresolved: "mobile-declaration-unresolved"` for an unsupported form; optional `static: true` marks a mobile call on a class name (`Helper.member(...)`), where `field` is that name as written and the call carries the same provenance fields. In a web method of a module-level object literal, a bare call to a module-level function of the same file has `field: "this"` and optional `calledClass`, the `class` of that function's `method_span`; a reader resolves the call to that span in that file. A fact set carrying `controlEvidence` also gives every `method_call` a `column` and a `control` (see [Control evidence](#control-evidence)) |
+| `method_span` | `class`, `method`, `endLine` | a method body's extent; optional `paramTypes` lists the signature's parameter types as written. In a web module, a method of a module-level object literal is a span whose `class` is the const name |
 | `branch_point` | `class`, `method`, `kind`, `text`, `endLine` | a body branches; `kind` is `error_return`, `validation`, `toggle`, `guard`, `if` or `switch`. Three kinds are decisions inside an expression: `ternary` for a `?:` conditional, `coalesce` for a `??` choice, and `predicate` for a lambda that a `Where`, `Any`, `All`, `First` or `FirstOrDefault` call tests. These three never multiply seeds |
 | `param_source` | `class`, `method`, `param`, `source`, `via` | where a parameter's value comes from — `body`, `query`, `route`, `jwt`, `injected` |
 | `exception_map` | `scope`, `class`, `exception`, `status` | an exception type is converted to a status — `scope` is `global` for a registered exception filter, `action` for a `catch` inside one controller action |
@@ -126,7 +126,7 @@ only where they apply:
 | `renders` | `from`, `to` | one component's template renders another; optional `source` is the module the rendering file imports `to` from; optional `imported` is the name that module exports it under when it is not `to` itself (`default` for a default import, `A` for `{ A as B }`, the member for a namespace tag `<NS.A>`); on a mobile fact, optional `componentFile` is the declaration file that owns the template, while `file` and `line` stay the template source site |
 | `template_handler` | `component`, `event`, `handler`, `kind` | a template or JSX binds an event to a handler; on a mobile fact, optional `componentFile` is the declaration file that owns the template; a web inline arrow that dispatches a creator call, `dispatch(c(x))`, names the creator `c` as its handler |
 | `injects` | `from`, `to` | a class is given another as a dependency; on a mobile fact, optional `source` is the written module specifier, `imported` the named value export, and `unresolved: "mobile-declaration-unresolved"` an import form the reader cannot bind |
-| `gateway_call` | `service`, `method`, `verb`, `template`, `resolved` | a service issues an HTTP call; `resolved` is false when the URL could not be made literal; with `controlEvidence`, it also carries `column` and `control` |
+| `gateway_call` | `service`, `method`, `verb`, `template`, `resolved` | a service issues an HTTP call; `resolved` is false when the URL could not be made literal. In a web repository, `service` is `httpClient` for the gateway client, else the receiver name: the `axios` local name, the instance or field name, or the name `repos[].httpClients` lists. A URL built from a literal const, or returned by a helper function of the same file, reads as its literal text; with `controlEvidence`, it also carries `column` and `control` |
 | `action_def` | `action` | an action type is declared |
 | `action_dispatch` | `class`, `method`, `action` | a body dispatches an action; with `controlEvidence`, it also carries `control` |
 | `effect_handler` | `class`, `field`, `actions`, `endLine` | a body handles dispatched actions and issues HTTP |
@@ -136,6 +136,7 @@ only where they apply:
 | `page_route` (from a route array) | as above | the same fact for an entry of an array a `.map` renders as `<Route>`: `file`/`line`/`column` stay the rendering `.map`'s `<Route>` site, `endLine` is the line where that opening `<Route>` tag ends, the fact has no `elementLine`, and `entryFile`/`entryLine`/`entryColumn` name the array entry the values came from, with `arrayFile`/`arrayName` naming the iterated constant or the prop it arrived as. An entry's guard carries its own `file`, which is the entry's, not the render site's. `unsupported` adds `route-array-expression` (a computed or concatenated array, or an entry that is not an object literal), `route-array-unresolved` (no readable array behind the iterated name), `route-array-ambiguous` (more than one prop site supplies it), `filter-expression` (a `.filter` predicate that is not one property of the loop binding) and `filter-property` (an entry the filter names by a property it does not state) |
 | `page_mount` | `path`, `source` | where a routed tree is mounted: `source` `app-root` (a root render; `component` names what it renders) or `router` (a router element inside `component`), with `path` the router's literal `basename` or `/`; an unreadable basename has `path: ""` and `unsupported: "basename-expression"` and cannot anchor a page; or `inferred`, the prefix the library's own `navigate()` literals agree on, with `evidence` counting them |
 | `branch_point` | `class`, `method`, `kind`, `text`, `endLine` | a decision inside a `method_span` body; `kind` is `if`, `else`, `switch`, `case` (one for each `case` or `default` clause), `ternary`, `logical` (the outermost `&&` or `\|\|` chain) or `coalesce` (the outermost `??` chain); `class` and `method` name the innermost `method_span` that holds it |
+| `caller_gate` | `call`, `class`, `method`, `ordinal`, `gates` | a `method_call`, `gateway_call` or `action_dispatch` fact that a caller decision gates; `call` is the type of that fact, and `file`, `line`, `column` (`null` on mobile), `class` and `method` are its fields, with `class` the service of a `gateway_call`; `ordinal` counts the earlier call facts of the same site, in fact order; `gates` lists the gates of the call, outer first |
 
 A caller `branch_point` is read from the masked text of a method body. String, template
 literal, regex literal and JSX text content gives no fact, and loops, `try`/`catch`,
@@ -149,6 +150,35 @@ its expression.
 `trace` reads backend decisions only. The walk and every reader of its index skip the
 `branch_point` facts of a web or mobile fact set, so they change no walk, seed or `check`
 baseline. `cover --runtime` joins them to line coverage, and `decisions` lists them.
+
+`trace` reads caller decisions only as gates, through the `caller_gate` records. A record
+comes after the other facts of its file, and only for a call site that a decision gates. The
+extractor finds the site by the source offset of the call, never by its line. One entry of
+`gates` has these fields:
+
+- `line` and `endLine` of the decision, and its `kind` and `text`, as its `branch_point` states them.
+- `repeat`: 1 for the first decision of that kind on that line, 2 for the next, and so on.
+- `arm`: `then`, `else`, `case`, `consequent`, `alternate`, `right` or `exit`.
+- `outcomes`: each value of the decision mapped to `sends`, `skips` or `unknown`. The keys
+  are `true` and `false`, `match` and `other` for a `case`, and `nullish` and `set` for a
+  `??`. A known gate maps one value to `sends` and the other to `skips`. A gate with an
+  `unknown` value has no `skips` value.
+- `reason` when an outcome is `unknown`: `fall-through`, `mixed-operators`,
+  `exit-in-one-arm`, `loop-exit` or `exit-in-try`.
+
+The decision id of a gate is `<repo>:<file>:<line>:<kind>`, with `#<repeat>` added when
+`repeat` is more than 1. This is the id form of `decisions`. `trace` attaches a record to the
+one call fact of its set that has the same site fields and ordinal. A record whose site
+fields do not parse, or name no call fact, attaches to nothing. A gate entry does not parse
+when its `arm` does not fit its `kind` (`case` only for a `case`, `right` only for a chain) or
+its `outcomes` break the rules above. A record whose `gates` do not
+parse, and two records of one site, give that call one `unknown` gate with the reason
+`gate-record-unreadable`. The walk, the seeds and every other reader skip the records. A
+fact set from an older extraction has no records, so its walks show no gates until the next
+`extract`.
+An older flowtrace skips the records when it reads `out/facts`. Its `join --against` refuses a
+snapshot that holds them, with `unknown fact type "caller_gate"`. Write the snapshot again with
+that version before you compare with it.
 
 A `component_entry` names one way execution reaches a component, on the site it was
 written at. `kind` is `mount`, `update`, `unmount`, `effect`, `cleanup`, `event` or
@@ -362,7 +392,13 @@ inside the loop.
 | `pw_stub` | `spec`, `test`, `kind` | a test stubs a response; `handler` says what its route handler does |
 | `pw_backend` | `spec`, `test`, `skipped`, `backend`, `sites` | one per `pw_test`: whether the test runs on a real backend, on patched responses or on a mocked backend |
 | `cypress_test` | `spec`, `test`, `skipped` | a Cypress test is declared |
-| `cypress_intercept` | `spec`, `test`, `verb`, `pattern` | a Cypress spec or support file intercepts a URL |
+| `cypress_intercept` | `spec`, `test`, `verb`, `pattern` | a Cypress spec or support file intercepts a URL; `handler` says what its handler does |
+| `cypress_backend` | `spec`, `test`, `skipped`, `backend`, `sites` | one per `cypress_test`, in the shape of `pw_backend` |
+| `pw_visit` | `spec`, `test`, `testLine`, `skipped` | a Playwright test visits a page with `page.goto(` |
+| `cypress_visit` | `spec`, `test`, `testLine`, `skipped` | a Cypress test visits a page with `cy.visit(` |
+| `email_read` | `spec`, `test`, `testLine`, `call`, `subject`, `skipped` | a test reaches a read call that `email.reads` names |
+| `email_template` | `id`, `subject` | one template file of an `email-templates` repository |
+| `email_sender` | `class`, `member`, `id` | a backend class member that `email.senders` names |
 | `case_id` | `spec`, `ids`, `source` | a test names test-management case ids — `source` is `annotation` for a `case-id` annotation push, `literal` for a literal first argument of a configured case-id call, `table` for one row of a same-file data table the test iterates, `evaluated` for one loop instance of a same-file value the bounded reader resolves, `unresolved` for a configured call whose first argument none of those readers resolve; an `evaluated` fact adds `instance`, and an `unresolved` fact has empty `ids` and adds `expression`, the argument text, and `instance` when one loop instance resolves no id |
 | `pw_title` | `spec`, `titles` | *(optional)* the titles a collector resolved for one `pw_test` declaration, one per parameter instance; its `line` is that declaration's *source* line |
 
@@ -498,7 +534,96 @@ holds it, else the line of the test's call into `via`.
 `pw_stub.handler` comes from the same reader: `fulfill`, `fetch-fulfill`, `abort`, `spy` or
 `unresolved`. A direct `page.route(` stub takes the kind of its own handler. A stub helper call
 takes the kind that every repo-wide helper of that name agrees on, else `unresolved`. The field
-adds nothing to the set of `pw_stub` facts, and `cover` reads neither field.
+adds nothing to the set of `pw_stub` facts.
+
+`cypress_intercept.handler` uses the same words. The reader supports a closed list of handler
+forms:
+
+- No handler gives `spy`.
+- A string literal, a template literal or an array literal gives `fulfill`.
+- A static response object gives `fulfill`, or `abort` with one `forceNetworkError: true`. Each
+  top-level part of the object must be `key: value` with a plain or quoted key, or a shorthand
+  name. One `forceNetworkError` with another value, or as a shorthand name, gives `unresolved`.
+- An arrow or `function` expression, or a name that the file declares once as a function, is
+  read through the calls on its first parameter. `.reply(` gives `fulfill`, or the value of its
+  static response object. `.destroy(` gives `abort`. A `res.send(` in a `.continue(` callback,
+  or in a `response` or `before:response` listener, gives `fetch-fulfill`. A `.continue()` that
+  changes nothing, or a function that only reads the request, gives `spy`. A function that
+  gives its first parameter to other code gives `unresolved`.
+
+Every other handler gives `unresolved`. Examples are an object with a spread, a computed key,
+a method, an accessor or two `forceNetworkError` keys, and a literal or a function with more
+text after it, such as `.bind(…)`.
+
+`cypress_backend` has the classes, precedence, `sites` and `reason` of `pw_backend`. The reader
+follows the test body, the `before` and `beforeEach` hooks of the file and of each enclosing
+`describe` or `context`, the functions of the same file and the custom commands that
+`Cypress.Commands.add(` defines in the suite. A `backend.mockCalls` or `backend.patchCalls` name
+matches `cy.<name>(`. A `cy.intercept(` counts by its handler, as a `.route(` handler does.
+
+`pw_request`, `pw_stub` and `cypress_intercept` can carry `testLine`: the declaration line of
+the test that holds the call, or `null` outside a test. Two tests with the same title in one
+spec have different owner lines, so `cover` joins a fact to the class fact of its own test by
+repository, spec and `testLine`.
+
+A `pw_stub` pattern keeps a part of its URL that the reader cannot read as one `${…}` span with
+the source text of the part, as a `cypress_intercept` pattern does. The reader never writes a
+`*` for such a part, because a `*` is a glob that the test author wrote. A stub whose span holds
+a call, an index, an operator or a member chain longer than `name.prop` has `resolved: false`.
+A bare name or a `name.prop` span keeps `resolved: true`, because it reads as a path parameter.
+A stub that the endpoint registry names and a `pw_request` template keep their own rule.
+
+`pw_visit` and `cypress_visit` are read from the regions that decide the backend class of the
+test: its body, its hooks, the Playwright fixtures it uses, and the functions and Cypress
+commands those call. `path` is the text of a string literal, or of a template literal with no
+`${` in its source text, with its escapes decoded. Every other first argument gives `path: null`
+with `reason: "not-literal"`.
+`where` is `test`, `hook`, `helper` or `fixture`, and `file` and `line` name the visit call,
+also when a fixture in another file holds it.
+
+`email_read` is written for each test that reaches a configured read call, at the call, with
+`where` as above. A Cypress read is the command `cy.<call>(`. The reader supports a closed list
+of subject forms:
+
+- A string literal gives its text, with its escapes decoded.
+- A template literal gives its text, with its escapes decoded and each `${…}` as `*`.
+- A name gives the value of its `const`, read by the two items above. The `const` has one
+  declarator, and its literal is the whole initializer: after the literal, past comments, comes
+  `;`, `}` or a line end, and the next line does not continue the expression. The `const` is in
+  the region of the call, before the call, in a block that holds the call. No nearer `var`, block
+  `let` or `const`, or function parameter of the name stands between it and the call.
+- At an index and a key, the argument is an object literal. Each top-level part is `key: value`
+  with a plain or quoted key, or a shorthand name, and the key occurs once. The value of the key
+  is read by the items above.
+
+Every other subject gives `subject: null` and `reason: "unreadable-subject"`. A test whose title
+is not a literal gives `test: null`, and `testLine` still names the test. A read records no
+assertion.
+
+`email_template` has the `id` and `subject` that the `templates` selectors pick
+([configuration.md](configuration.md#email-templates)), and `line` is the line of the subject
+value. Each `{{…}}` and `{{{…}}}` placeholder of the subject becomes `*`. A selector that matches
+no element, two elements or a value that is not a string gives a null value and a reason, for
+example `id-no-element`, `subject-two-elements` or `subject-not-a-string`. Two reasons are joined
+with a space. A file that does not parse gives both values null and `reason: "unread-file"`.
+
+`email_sender` is written for a member written as `string <Member> => <value>;` or
+`string <Member> { get; } = <value>;`, nested classes included. The value runs to the `;` that
+ends the member. The reader supports a closed list of values:
+
+- A regular literal gives its text, with its escapes decoded.
+- A verbatim `@"…"` literal gives its text, with each `""` as one quote.
+- A raw literal on one line gives the text between its quotes.
+- A `<Class>.<NAME>` reference names a `public const string <NAME> = <literal>;` in a class of
+  that name, in any file of the repository, and `constant` keeps that reference. One such
+  constant gives the value of its literal by the three items above. No constant gives `id: null`
+  and `reason: "no-constant"`, two give `reason: "two-constants"`, and a constant whose literal
+  is not in the list gives `reason: "unread-literal"`. A constant whose value is not one literal
+  counts as no constant.
+
+Every other value gives `id: null` and `reason: "unread-literal"`. Examples are a raw literal on
+two or more lines, an interpolated string, a concatenation, a call and a bare name. A member or a
+constant inside a C# comment or string literal gives nothing.
 
 `case_id` resolves four shapes. The first is a
 `test.info().annotations.push({ type: 'case-id', description: '…' })` whose description is a
@@ -614,6 +739,30 @@ read from another checkout must keep the same identity, and an identity is publi
 `digest` stands in for it, and is what still tells two provider documents apart under
 `regex-only-with-diff`, where none of the provider's facts enter the array. Extracted facts keep their
 order and come first; the provider's follow in the order it gave them.
+
+## Route match kinds
+
+`join`, `cover`, `trace` and `span` match a caller template to a `route` fact with one
+matcher. Each match carries its kind, so a weaker match never reads as a direct one. The
+matcher tries the kinds in this order and stops at the first that finds a route:
+
+| kind | the caller |
+|---|---|
+| `exact` | normalizes to the route template |
+| `prefix` | ends in `*`, and the route template starts with the part before it |
+| `alias` | matches after a caller-side `aliases` rewrite |
+| `suffix` | names the tail of a longer route, on a segment boundary |
+| `parameter` | has a literal segment where the route has a `{param}` segment, and every other segment is equal |
+
+A parameter match is tried only after the other four find nothing. It also applies after an
+alias rewrite (kind `alias`) and in a tail match (kind `suffix`). Two candidates of a
+parameter match are compared at the first segment where they differ. The candidate whose
+segment equals the caller segment comes first, and a `{param}` segment equals a caller
+segment that is a whole `*`. So `users/me/orders` matches `users/me/{x}` before
+`users/{id}/orders`. If two candidates have equal rank, the caller matches no route.
+
+A caller segment that stands for an unread value (`${…}` in a template) never matches a
+literal route segment.
 
 ## Validation
 

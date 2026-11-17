@@ -3,8 +3,9 @@
  * writes, that the walk and its readers do not see them, and how `cover --runtime` joins them.
  *
  * Every comparison runs one fact set twice: as extracted, and with each web and mobile
- * `branch_point` removed. The walk's status identity hashes the facts it read, so it differs
- * between the two by design; every other byte has to stay the same.
+ * `branch_point` and `caller_gate` removed. The walk's status identity hashes the facts it
+ * read, so it differs between the two by design. A web or mobile start also shows its caller
+ * gates in the dependency view; once those are taken away, every other byte has to stay the same.
  */
 import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,6 +13,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { copyFixture, runCli } from './helpers.js';
+import { withoutGateFields, withoutGateLines } from './gate-output.js';
 import { callerDecisions } from '../lib/extract/caller-decisions.js';
 import { BRANCH_ROW_CAP, buildRuntimeIndex, runtimeSummary } from '../lib/runtime-cover.js';
 
@@ -31,7 +33,9 @@ function corpus(t) {
   mkdirSync(join(dir, 'out-plain', 'facts'), { recursive: true });
   for (const name of readdirSync(join(dir, 'out', 'facts'))) {
     const set = JSON.parse(readFileSync(join(dir, 'out', 'facts', name), 'utf8'));
-    if (set.kind === 'web' || set.kind === 'mobile') set.facts = set.facts.filter((item) => item.type !== 'branch_point');
+    if (set.kind === 'web' || set.kind === 'mobile') {
+      set.facts = set.facts.filter((item) => item.type !== 'branch_point' && item.type !== 'caller_gate');
+    }
     writeFileSync(join(dir, 'out-plain', 'facts', name), JSON.stringify(set, null, 2));
   }
   writeFileSync(join(dir, 'area.txt'), `${ROUTE}\n`);
@@ -68,10 +72,13 @@ const FORM_FACTS = [
   [58, 58, 'DecisionForms.conditions', 'ternary', 'entry.open && entry.pinned ? 2 : 3'],
 ];
 
+/** The web reader also reads the method of a module-level object literal; the mobile reader does not. */
+const WEB_FORM_FACTS = [...FORM_FACTS, [84, 84, 'helpers.pick', 'ternary', 'x ? 1 : 2']];
+
 test('Caller decisions AC-1: web extraction writes one branch_point per decision inside a method body', (t) => {
   const env = corpus(t);
   const web = env.facts('web');
-  assert.deepEqual(decisionsOf(web, FORMS), FORM_FACTS);
+  assert.deepEqual(decisionsOf(web, FORMS), WEB_FORM_FACTS);
 
   assert.deepEqual(decisionsOf(web, 'src/forms/FormsPanel.tsx'), [
     [5, 5, 'FormsPanel.close', 'if', 'if (open)'],
@@ -85,7 +92,7 @@ test('Caller decisions AC-1: web extraction writes one branch_point per decision
   const quiet = web.find((item) => item.type === 'method_span' && item.file === FORMS && item.method === 'quiet');
   const inQuiet = web.filter((item) => item.type === 'branch_point' && item.line >= quiet.line && item.line <= quiet.endLine);
   assert.deepEqual(inQuiet, [], 'strings, templates, comments, regex literals, optional chaining, logical assignments and type syntax give no decision');
-  const outside = [lineOf("private mode = OPEN"), lineOf('export const LIMIT'), lineOf('return x ? 1 : 2;')];
+  const outside = [lineOf("private mode = OPEN"), lineOf('export const LIMIT')];
   for (const line of outside) {
     assert.equal(web.some((item) => item.type === 'branch_point' && item.file === FORMS && item.line === line), false, `line ${line} is outside every method_span`);
   }
@@ -135,12 +142,12 @@ function same(env, args, { json = false } = {}) {
   // A next command repeats the --config path of its run, and the two runs name two files.
   const plain = { ...ran, stdout: ran.stdout.split(PLAIN).join(CONFIG) };
   if (!json) {
-    assert.equal(withFacts.stdout, plain.stdout, args.join(' '));
+    assert.equal(withoutGateLines(withFacts.stdout), plain.stdout, args.join(' '));
     return withFacts;
   }
   const left = withoutIdentity(withFacts.stdout);
   const right = withoutIdentity(plain.stdout);
-  assert.deepEqual(left.value, right.value, args.join(' '));
+  assert.deepEqual(withoutGateFields(left.value), right.value, args.join(' '));
   assert.ok(left.identities.length > 0, `${args.join(' ')} states an identity`);
   assert.notDeepEqual(left.identities, right.identities, `${args.join(' ')}: the two runs read different facts`);
   return withFacts;

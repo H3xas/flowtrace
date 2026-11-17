@@ -40,9 +40,10 @@ checkouts named as siblings of the file.
 | `caseId` | no | callees whose first argument is a test-management case id, below |
 | `testEnvironment` | no | the environment values a skip guard in a Playwright spec is read against, below |
 | `backend` | no | the calls that mock or patch the backend of a browser test, below |
+| `email` | no | the test calls that read an email and the backend members that name one, below |
 | `workerPatterns` | no | a worker-queue framework's own extraction patterns, below |
 | `entryPoints` | no | the base classes whose methods start backend work with no route in front of them, below |
-| `scout` | no | `{ "bin": "<path or command>" }` — the code index used for graph hops |
+| `scout` | no | `{ "bin": "<path or command>", "concurrency": <integer> }` — the code index used for graph hops, and how many lookups run at once |
 | `scaffold` | no | the target harness's conventions, used by `scaffold` |
 | `scope` | no | the node-ref patterns `scope` reads as a server-side authorization point, below |
 | `readiness` | no | `{ "areas": "<file>" }` — the area inventory `readiness` reads without `--areas`, below |
@@ -52,7 +53,7 @@ checkouts named as siblings of the file.
 | key | required | meaning |
 |---|---|---|
 | `id` | yes | unique short name; names the fact file and `--repo` |
-| `kind` | yes | `backend` · `mobile` · `contracts` · `playwright` · `web` |
+| `kind` | yes | `backend` · `mobile` · `contracts` · `playwright` · `web` · `email-templates` |
 | `root` | yes | path to the checkout |
 | `exclude` | no | glob patterns skipped during the walk |
 | `role` | no | `["api"]` · `["worker"]` · `["contracts"]` — what this repository *is*, when one kind serves two purposes |
@@ -64,8 +65,10 @@ checkouts named as siblings of the file.
 | `cypressSubpath` | no | `web` only: sibling Cypress suite, relative to `root` |
 | `mounts` | no | `web` only: the browser path a routed component is mounted at when its host is outside this repository; see [Web page mounts and assumptions](#web-page-mounts-and-assumptions) |
 | `routeAssumptions` | no | `web` only: the value of a condition a `<Route>` sits under; see [Web page mounts and assumptions](#web-page-mounts-and-assumptions) |
+| `httpClients` | no | `web` only: more receiver names whose HTTP calls are gateway calls; see [Web HTTP clients](#web-http-clients) |
 | `featureRoots` | no | `mobile` only: source roots to walk instead of the single default |
 | `cypress` | no | `mobile` only: allowlisted Cypress discovery roots, below |
+| `templates` | yes for `email-templates` | `email-templates` only: the template files and the selectors of their id and subject; see [Email templates](#email-templates) |
 
 ### Kinds
 
@@ -80,6 +83,8 @@ checkouts named as siblings of the file.
   handlers, action creators that issue HTTP, and a sibling Cypress suite.
 - **`playwright`** — a spec suite. Tests, skips, case ids, requests, assertions, stubs, and
   with `"titles": true` the resolved titles of parameterised tests.
+- **`email-templates`** — a repository of JSON email templates. One `email_template` fact for
+  each file that `templates.files` matches.
 
 ### Exception statuses
 
@@ -142,6 +147,29 @@ alternatives, and a start that reaches them is ambiguous. `routeAssumptions` map
 condition's source text — whitespace collapsed, as the candidates print it — to `true` or
 `false`; the arm that disagrees is dropped and every value used appears under
 `mount.assumptions` in the answer. A leading `!` is honoured; nothing else is evaluated.
+
+### Web HTTP clients
+
+A `web` repository gives a `gateway_call` fact for each call that the extractor knows as an
+HTTP call. It knows these receivers without configuration:
+
+- `httpClient.getGatewayClient()`.
+- The local name of the default import from `axios`.
+- A const, a class field or a `this.<field> =` assignment that holds `<axios>.create(...)`.
+- A constructor parameter property typed `AxiosInstance`.
+
+A receiver that arrives as an untyped parameter or field is not known. `httpClients` lists
+those names. A listed name counts as a bare receiver (`apiClient.get(...)`) and as a field
+(`this.apiClient.get(...)`). The verb is one of `get`, `post`, `put`, `patch`, `delete`, `head`,
+`options` or `request`, with optional type arguments. A name that is the property of another object does not count.
+
+```json
+"httpClients": ["apiClient"]
+```
+
+The value must be an array of JavaScript identifier names. An empty array is valid. The key
+on a repository that is not `web`, or any other value, stops the command with exit 2 and
+one error that names `repos[<n>].httpClients`.
 
 ### Mobile Cypress roots
 
@@ -237,6 +265,29 @@ output is not the JSON reporter's — extraction still succeeds. The extract lin
 success the header carries `"titles": { "status": "ok", "facts": N, "refused": M }`, where
 `M` counts the spec files the guards above refused. Without the option the header has no
 `titles` field and nothing is spawned.
+
+### Email templates
+
+An `email-templates` repository has a `templates` object. `files` is a non-empty array of
+globs, relative to `root`, and only `.json` files are read. In these globs, `*` and `?` match
+inside one path segment, `**/` matches zero or more whole directories, and another `**` matches
+text across segments. The `exclude` globs keep their own rule. `id` and `subject` are selectors.
+
+```json
+{ "id": "mail", "kind": "email-templates", "root": "shop-mail",
+  "templates": {
+    "files": ["templates/**/*.json"],
+    "id": "meta.template.code",
+    "subject": "channels[kind=email].sections[role=subject].text"
+  } }
+```
+
+A selector is dotted keys. A key can carry a `[field=value]` filter. The filter picks the one
+element of an array whose `field` holds `value`. A selector that matches no element or two, or
+a value that is not a string, gives a null value and a reason
+([fact-schema.md](fact-schema.md#test-evidence)). The loader refuses, with one message that
+names `templates`, a value that is not of this shape. A `templates` key on another kind is
+refused.
 
 ### External fact provider
 
@@ -471,6 +522,32 @@ The loader refuses, with one message that names `backend`, a value that is not a
 key other than `mockCalls` and `patchCalls`, a list that is not an array of call names, and a
 name in both lists. A repeated name in one list counts once.
 
+The Cypress readers use the same lists. A name matches the command `cy.<name>(`, and the class
+goes into a `cypress_backend` fact for each Cypress test.
+
+## `email`
+
+`email` names the test calls that read an email and the backend members that name one. Without
+the key, no extractor gives an email fact.
+
+```json
+"email": {
+  "reads": [{ "call": "readMail", "subject": "0.subject" }],
+  "senders": [{ "member": "EmailCode" }]
+}
+```
+
+- `reads`: each entry has a `call` and the position of its subject. A `call` is a callee as
+  written, as in `backend`. A Cypress test reads with the command `cy.<call>(`. `subject` is an
+  argument index, or `"<index>.<key>"` for a key of an object argument. Each test that reaches
+  the call gives one `email_read` fact.
+- `senders`: each entry names a class `member`. A backend repository gives one `email_sender`
+  fact for each class that defines the member as a string.
+
+`cover` links each email read to one template by its subject and to one sender by the template
+id ([cli.md](cli.md)). The loader refuses, with one message that names `email`, a value that is
+not an object, an unknown key, and an entry that is not of this shape.
+
 ## `workerPatterns`
 
 The backend extractor recognises public messaging idioms out of the box — MassTransit's
@@ -604,10 +681,16 @@ route's own walk whose ref matches one of these regexes.
 ## `scout`
 
 ```json
-"scout": { "bin": "devscout" }
+"scout": { "bin": "devscout", "concurrency": 4 }
 ```
 
-Optional. See [scout.md](scout.md).
+Optional. `bin` names the code index. `scout.concurrency` is the number of index lookups one
+verb runs at the same time. When the file does not set `scout.concurrency`, the variable
+`FLOWTRACE_SCOUT_CONCURRENCY` sets it, and when neither sets it, the limit is
+`min(8, os.availableParallelism())`. The file value wins over the variable, and a blank
+variable counts as absent. The limit must be an integer of at least 1, and a value that is
+not one fails the configuration load. A limit of 1 runs one lookup at a time. See
+[scout.md](scout.md).
 
 ## `scaffold`
 
