@@ -857,6 +857,14 @@ const USAGE = [
   '  two answers change in each layout. They are the one exception to the rule that a run',
   '  with the backend root at the top level of its checkout keeps its earlier report.',
   '',
+  '  A changed production source path that holds a literal backslash gets the source-path',
+  '  rung. The rung applies to its repository, for a controller and for any other source',
+  '  file. The run exits 4. The fact format cannot keep a backslash, so no route matches',
+  '  that path exactly, and the suite runs whole. The reason line names the path. This',
+  '  holds next to a changed file that does match a route. It also holds with',
+  '  --dotnet-filter, which then prints no expression. Paths of other classes (spec,',
+  '  configuration, generated) keep their earlier answers.',
+  '',
   '  --dotnet-filter prints the one expression `dotnet test --filter` takes instead of a',
   '  spec list: the C# test classes whose files reference a changed (or widened) type,',
   '  as "FullyQualifiedName~A|FullyQualifiedName~B", deduplicated and sorted. The index',
@@ -3288,10 +3296,13 @@ async function runAffected(config, options) {
     // Only this answer's own rung is printed here: the spec-side rungs are about suites
     // this mode is not selecting, and `report.exit` already reports the dotnet verdict.
     // `--json` still carries every rung, unfiltered.
-    if (report.dotnetFilter && report.dotnetFilter.fallback) {
-      const rung = report.fallbacks.find((entry) => entry.rung === 'dotnet-filter');
-      warn(`flowtrace: dotnet-filter${rung && rung.scope ? ` [${rung.scope}]` : ''}: ${report.dotnetFilter.reason}`);
+    const sourcePaths = report.fallbacks.filter((entry) => entry.rung === 'source-path');
+    const rung = report.fallbacks.find((entry) => entry.rung === 'dotnet-filter');
+    if (rung || (report.dotnetFilter && report.dotnetFilter.fallback && sourcePaths.length === 0)) {
+      const reason = rung ? rung.reason : report.dotnetFilter.reason;
+      warn(`flowtrace: dotnet-filter${rung && rung.scope ? ` [${rung.scope}]` : ''}: ${reason}`);
     }
+    for (const entry of sourcePaths) warn(`flowtrace: source-path${entry.scope ? ` [${entry.scope}]` : ''}: ${entry.reason}`);
     if (report.incompleteWalk) warn(`flowtrace: incomplete-walk: ${report.incompleteWalk.reason}`);
     const code = finish(report.exit);
     writeNext(next, 'stderr');

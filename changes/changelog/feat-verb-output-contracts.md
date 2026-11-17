@@ -10,9 +10,15 @@
 
 - `affected` and `split` read changed paths from `git diff -z` and `git ls-files -z`. A path
   with a non-ASCII character, a quote, a backslash, a tab, a newline or a space at the start or
-  end is named byte for byte, and no path is trimmed. Untracked paths are named from the top
+  end is named byte for byte. No path is trimmed. Untracked paths are named from the top
   level of the working tree, as the diff names every other path. A `split` rename row keeps
   the old path in `oldPath`.
+- `affected` widens to the full suite and exits 4 for every changed production source path that
+  holds a backslash, not only for a controller. The new `source-path` rung names the path and
+  says that the fact format cannot keep a backslash for exact matching. It holds next to a
+  changed file that matches a route. It also holds under `--json`, `--playwright-args` and
+  `--dotnet-filter`, which then prints no expression. A controller with a backslash no longer
+  gets the `unindexed` reason of no route fact.
 
 ### Options
 

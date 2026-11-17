@@ -6,11 +6,12 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { after, before, test } from 'node:test';
 
+import { classifyPath } from '../lib/affected.js';
 import { changedStats } from '../lib/split.js';
 import { CORPUS, runCli } from './helpers.js';
 
@@ -193,10 +194,160 @@ test('Verb output AC-14: a changed controller whose name holds a backslash widen
   writeFileSync(backend(CONTROLLERS, BACKSLASH_CONTROLLER), controller('backslash'));
   extract();
   const run = cli(['affected', '--all-routes', '--json']);
+  const report = JSON.parse(run.stdout);
   assert.equal(run.status, 4, run.stderr);
-  const reasons = JSON.parse(run.stdout).fallbacks.map((rung) => rung.reason);
+  const own = report.fallbacks.filter((rung) => rung.reason.includes(`${CONTROLLERS}/${BACKSLASH_CONTROLLER}`));
+  assert.deepEqual(own.map((rung) => rung.rung), ['source-path'], JSON.stringify(report.fallbacks));
+  assert.equal(own[0].scope, 'api');
+  assert.doesNotMatch(own[0].reason, /declaring no route fact/);
+});
+
+const SANDBOX_CONFIG = 'flowtrace.config.json';
+const SANDBOX_TOUCHED = ['backend/src/Services/FiringService.cs', 'backend/src/Controllers/KilnController.cs'];
+const SANDBOX_ROUTE = 'GET kiln/v1/kilns/*/firings';
+const KILN = join(CORPUS, '..', 'kiln-yard');
+
+/**
+ * A scratch checkout with the routed controller and the service of the kiln-yard corpus
+ * and a test project whose class references the service, so `--dotnet-filter` has a real
+ * answer. The walk of its route completes, so a stopped-walk rung cannot end a run at
+ * exit 4 for another reason.
+ */
+function sandbox(t) {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'flowtrace-backslash-')));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const put = (path, text) => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  };
+  const vcs = (...args) => {
+    const run = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+    assert.equal(run.status, 0, `git ${args.join(' ')}: ${run.stderr}`);
+  };
+  const run = (args) => runCli([...args, '--config', SANDBOX_CONFIG], { cwd: root });
+  const extractAll = () => {
+    const done = run(['extract']);
+    assert.equal(done.status, 0, done.stderr);
+  };
+  put('.gitignore', 'out/\n');
+  put(SANDBOX_CONFIG, JSON.stringify({ out: 'out', repos: [{ id: 'api', kind: 'backend', root: 'backend', role: ['api'] }] }));
+  put('backend/src/App.csproj', '<Project Sdk="Microsoft.NET.Sdk.Web">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n</Project>\n');
+  for (const file of ['Startup.cs', 'Controllers/KilnController.cs', 'Services/FiringService.cs']) {
+    put(`backend/src/${file}`, readFileSync(join(KILN, 'backend', 'src', file), 'utf8'));
+  }
+  put(
+    'backend/tests/App.Tests/App.Tests.csproj',
+    '<Project Sdk="Microsoft.NET.Sdk">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n' +
+      '  <ItemGroup>\n    <ProjectReference Include="../../src/App.csproj" />\n  </ItemGroup>\n</Project>\n',
+  );
+  put(
+    'backend/tests/App.Tests/FiringServiceTests.cs',
+    'using Xunit;\n\nnamespace KilnYard.Tests\n{\n    public class FiringServiceTests\n    {\n        [Fact]\n        public void Lists()\n        {\n            var firing = new KilnYard.Api.Services.FiringService();\n        }\n    }\n}\n',
+  );
+  vcs('init', '-q');
+  vcs('config', 'user.email', 'selftest@example.invalid');
+  vcs('config', 'user.name', 'flowtrace selftest');
+  vcs('add', '-A');
+  vcs('commit', '-q', '-m', 'initial');
+  extractAll();
+  return { root, put, vcs, run, extractAll };
+}
+
+// A changed production-source path with a literal backslash. `path` is repository-relative,
+// as a report names it, and `file` is where the scratch checkout holds it.
+const BACKSLASH_SOURCES = [
+  { name: 'controller', file: 'backend/src/Controllers/Back\\slash.cs', path: 'src/Controllers/Back\\slash.cs', repo: 'api', text: controller('slash') },
+  { name: 'service', file: 'backend/src/Services/Order\\Helper.cs', path: 'src/Services/Order\\Helper.cs', repo: 'api', text: 'namespace Odd.Services\n{\n    public class Helper2\n    {\n    }\n}\n' },
+  { name: 'typescript', file: 'backend/src/Clients/Api\\client.ts', path: 'src/Clients/Api\\client.ts', repo: 'api', text: 'export const client = 1;\n' },
+  { name: 'outside every root', file: 'Misc\\tool.ts', path: 'Misc\\tool.ts', repo: 'api', text: 'export const tool = 1;\n' },
+];
+
+function assertBackslashAnswer(sandboxed, source, label, extra, { mixed }) {
+  const { run } = sandboxed;
+  const where = `${source.name} ${mixed ? 'with an ordinary change' : 'alone'}, ${label}`;
+  const json = run(['affected', '--all-routes', '--json', ...extra]);
+  const report = JSON.parse(json.stdout);
+  assert.equal(json.status, 4, `${where}: exit ${json.status}`);
+  assert.equal(report.exit, 4, where);
+  const rungs = report.fallbacks.filter((rung) => rung.rung === 'source-path' && rung.reason.includes(source.path));
+  assert.equal(rungs.length, 1, `${where}: one source-path rung for the path ${JSON.stringify(report.fallbacks)}`);
+  assert.equal(rungs[0].scope, source.repo, where);
+  assert.equal(rungs[0].action, 'full-suite', where);
+  assert.match(rungs[0].reason, /backslash/, where);
+  assert.match(rungs[0].reason, /fact format/, where);
+  assert.ok(report.fullSuite.includes(source.repo), `${where}: the full suite of ${source.repo}`);
   assert.ok(
-    reasons.includes(`unindexed: ${CONTROLLERS}/${BACKSLASH_CONTROLLER} — a controller declaring no route fact`),
-    JSON.stringify(reasons),
+    report.fallbacks.every((rung) => !rung.reason.includes(source.path) || !/declaring no route fact/.test(rung.reason)),
+    `${where}: no controller claim for a backslash path`,
+  );
+  if (mixed) {
+    assert.ok(report.routes.some((route) => route.key === SANDBOX_ROUTE), `${where}: the ordinary change still selects its route`);
+  }
+}
+
+// The output modes and the exit gate read the same report, so one input mode is enough for them.
+function assertBackslashModes(sandboxed, source, extra, { mixed }) {
+  const { run } = sandboxed;
+  const where = `${source.name} ${mixed ? 'with an ordinary change' : 'alone'}`;
+  const gated = run(['affected', '--all-routes', '--json', '--require-complete', ...extra]);
+  assert.equal(gated.status, 4, `${where}: --require-complete keeps exit 4`);
+
+  const text = run(['affected', '--all-routes', ...extra]);
+  assert.equal(text.status, 4, `${where}: text exit`);
+  assert.ok(text.stdout.includes(source.path) && /backslash/.test(text.stdout), `${where}: the text names the path and the limit`);
+
+  const dotnet = run(['affected', '--all-routes', '--dotnet-filter', ...extra]);
+  assert.equal(dotnet.status, 4, `${where}: --dotnet-filter exit ${dotnet.status}`);
+  assert.equal(dotnet.stdout, '', `${where}: --dotnet-filter prints the whole-suite sentinel`);
+  assert.ok(dotnet.stderr.includes(source.path) && /backslash/.test(dotnet.stderr), `${where}: --dotnet-filter names the path on stderr`);
+
+  const dotnetJson = run(['affected', '--all-routes', '--dotnet-filter', '--json', ...extra]);
+  assert.equal(dotnetJson.status, 4, `${where}: --dotnet-filter --json exit`);
+  const filtered = JSON.parse(dotnetJson.stdout);
+  assert.equal(filtered.exit, 4, where);
+  assert.equal(filtered.dotnetFilter.fallback, true, where);
+  assert.equal(filtered.dotnetFilter.expression, '', where);
+  assert.deepEqual(filtered.dotnetFilter.classes, [], where);
+  assert.ok(filtered.fallbacks.some((rung) => rung.rung === 'source-path' && rung.reason.includes(source.path)), where);
+
+  const playwright = run(['affected', '--all-routes', '--playwright-args', ...extra]);
+  assert.equal(playwright.status, 4, `${where}: --playwright-args exit`);
+  assert.ok(playwright.stderr.includes(`source-path [${source.repo}]`) && playwright.stderr.includes(source.path), `${where}: --playwright-args names the rung`);
+}
+
+test('Verb output AC-14: backslash source paths widen with exit 4', (t) => {
+  for (const source of BACKSLASH_SOURCES) {
+    for (const mixed of [false, true]) {
+      const sandboxed = sandbox(t);
+      if (mixed) for (const file of SANDBOX_TOUCHED) appendFileSync(join(sandboxed.root, file), '// touched\n');
+      sandboxed.put(source.file, source.text);
+      assertBackslashAnswer(sandboxed, source, 'working tree and untracked', [], { mixed });
+      assertBackslashModes(sandboxed, source, [], { mixed });
+      sandboxed.vcs('add', '-A');
+      assertBackslashAnswer(sandboxed, source, '--staged', ['--staged'], { mixed });
+      sandboxed.vcs('commit', '-q', '-m', 'backslash');
+      sandboxed.extractAll();
+      assertBackslashAnswer(sandboxed, source, '--diff HEAD~1..HEAD', ['--diff', 'HEAD~1..HEAD'], { mixed });
+    }
+  }
+});
+
+test('Verb output AC-14: a backslash path that is not production source adds no source-path rung', (t) => {
+  const sandboxed = sandbox(t);
+  const controls = [
+    { file: 'backend/tests/Order\\Helper.spec.ts', kind: 'spec' },
+    { file: 'backend/src/Order\\settings.json', kind: 'config' },
+    { file: 'backend/src/Order\\Helper.generated.ts', kind: 'generated' },
+  ];
+  for (const control of controls) {
+    assert.equal(classifyPath(control.file.replace(/^backend\//, '')), control.kind, control.file);
+    sandboxed.put(control.file, 'export const control = 1;\n');
+  }
+  const run = sandboxed.run(['affected', '--all-routes', '--json']);
+  const report = JSON.parse(run.stdout);
+  assert.deepEqual(report.fallbacks.filter((rung) => rung.rung === 'source-path'), [], JSON.stringify(report.fallbacks));
+  assert.deepEqual(
+    report.changed.files.filter((file) => file.path.includes('\\')).map((file) => file.kind).sort(),
+    ['config', 'generated', 'spec'],
   );
 });

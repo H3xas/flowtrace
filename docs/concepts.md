@@ -194,3 +194,10 @@ count by its name in every repository, because a library and its consumer bind a
 across repositories. These two answers change in each layout. They are the one exception to the
 rule that a run with the backend root at the top level of its checkout keeps its earlier
 report.
+
+A changed production source path that holds a literal backslash gets the `source-path` rung.
+The rung applies to its repository, for a controller and for any other source file. The run
+exits 4. The fact format cannot keep a backslash, so no route matches that path exactly, and
+the suite runs whole. The reason line names the path. This holds next to a changed file that
+does match a route. It also holds with `--dotnet-filter`, which then prints no expression.
+Paths of other classes (spec, configuration, generated) keep their earlier answers.
