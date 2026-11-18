@@ -13,6 +13,7 @@ import { routeSlugFor, writeKeyedPage } from '../lib/slug.js';
 import {
   externalLocations, fact, factState, factsDigest, factsHeader, loadFactsProvider, mergeFacts, producerSummary, staleFactsWarnings, validateFacts,
 } from '../lib/facts.js';
+import { createObservation, planScopes } from '../lib/git-state.js';
 import {
   countWalks, frontierLines, noticeLine, requireCompleteFailures, requireCompleteLines, statusLines, walkFails, walkMark,
   walkMarkText,
@@ -1652,6 +1653,8 @@ async function runExtract(config, repoFilter) {
   }
   const factsDir = joinPath(config.out, 'facts');
   mkdirSync(factsDir, { recursive: true });
+  const observation = createObservation();
+  planScopes(observation, repos);
   for (const repo of repos) {
     const extract = loadExtractor(repo);
     let facts = await extract(repo.root, {
@@ -1750,6 +1753,7 @@ async function runExtract(config, repoFilter) {
       factsHeader({
         repo: repo.id, kind: repo.kind, root: repo.root, generatedFrom: `flowtrace ${version()}`, facts, titles, provider,
         controlEvidence: CONTROL_EVIDENCE_KINDS.has(repo.kind) ? CONTROL_EVIDENCE_VERSION : undefined,
+        entry: repo, observation,
       }),
     );
     log(`extract ${repo.id} (${repo.kind}): ${countNote}${titleNote} -> ${display(target)}`);
@@ -1779,6 +1783,7 @@ function loadFactSets(config) {
       headSha: parsed.headSha,
       dirty: parsed.dirty,
       dirtyDigest: parsed.dirtyDigest,
+      dirtyScope: parsed.dirtyScope,
       generatedAt: parsed.generatedAt,
       fileCount: parsed.fileCount,
       generatedFrom: parsed.generatedFrom,

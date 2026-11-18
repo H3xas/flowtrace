@@ -69,6 +69,12 @@ checkouts named as siblings of the file.
 | `cypress` | no | `mobile` only: allowlisted Cypress discovery roots, below |
 | `templates` | yes for `email-templates` | `email-templates` only: the template files and the selectors of their id and subject; see [Email templates](#email-templates) |
 
+The root and its `srcSubpath`, `cypressSubpath` and `featureRoots` folders, also a folder
+outside the root such as `"cypressSubpath": "../journeys"`, are the freshness scope of the
+repository. `extract` records them as `dirtyScope` in the fact header (see
+[the fact schema](fact-schema.md)), and a later command reports the facts as behind the
+working tree only for a change inside that scope.
+
 ### Kinds
 
 - **`backend`** — ASP.NET Core over `.cs`. Routes, controller actions, branch points,
