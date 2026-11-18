@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 2,
+  "query": {
+    "input": "ProductRepository.GetById",
+    "requestedMode": "symbol"
+  },
+  "resolution": {
+    "status": "resolved",
+    "mode": "symbol",
+    "tried": [
+      "symbol"
+    ],
+    "candidate": {
+      "mode": "symbol",
+      "kind": "method",
+      "ref": "ProductRepository.GetById",
+      "repo": "api",
+      "file": "src/DataAccess/ProductRepository.cs",
+      "line": 15
+    }
+  },
+  "verdict": "incomplete",
+  "completeness": {
+    "complete": false,
+    "routesWalked": 6,
+    "routesIncomplete": 1,
+    "entriesWalked": 0,
+    "reasons": [
+      {
+        "key": "POST orders/v1/checkout",
+        "repo": "api",
+        "file": "src/Controllers/OrdersController.cs",
+        "line": 36,
+        "reason": "forward walk reached its node safety budget"
+      }
+    ]
+  }
+}

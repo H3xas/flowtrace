@@ -1,0 +1,3 @@
+flowtrace: resolved symbol ProductRepository.GetById — api:src/DataAccess/ProductRepository.cs:15
+incomplete: no route set returned
+  GET catalog/v1/products/* — api:src/Controllers/CatalogController.cs:29 — a matching path lacks repository-relative provenance

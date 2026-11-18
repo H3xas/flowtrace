@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 2,
+  "query": {
+    "input": "BerthLedger.Sweep",
+    "requestedMode": "symbol"
+  },
+  "resolution": {
+    "status": "resolved",
+    "mode": "symbol",
+    "tried": [
+      "symbol"
+    ],
+    "candidate": {
+      "mode": "symbol",
+      "kind": "method",
+      "ref": "BerthLedger.Sweep",
+      "repo": "harbor",
+      "file": "src/Services/Services.cs",
+      "line": 22
+    }
+  },
+  "verdict": "empty",
+  "completeness": {
+    "complete": true,
+    "routesWalked": 1,
+    "routesIncomplete": 0,
+    "entriesWalked": 6
+  },
+  "routes": [],
+  "routeCount": 0,
+  "entries": [],
+  "entryCount": 0,
+  "note": "route evidence is attached to the route and does not prove that the resolved point executed"
+}

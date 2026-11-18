@@ -1,0 +1,12 @@
+resolved symbol BerthLedger.Moor — harbor:src/Services/Services.cs:19
+routes: 0 (resolved but unreachable from 1 entry routes)
+entries: 1 (complete across 6 entries)
+
+hub entry DockHub.Moor — harbor:src/Hubs/DockHub.cs:32
+  witness: shortest of 1 path
+    start method DockHub.Moor — harbor:src/Hubs/DockHub.cs:32
+    ctor class IBerthLedger — harbor:src/Hubs/DockHub.cs:29
+    di class BerthLedger — harbor:src/Services/Services.cs:19
+    body method BerthLedger.Moor — harbor:src/Services/Services.cs:19
+
+note: route evidence is attached to the route and does not prove that the resolved point executed

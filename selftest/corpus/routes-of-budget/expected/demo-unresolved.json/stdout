@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 2,
+  "query": {
+    "input": "not-a-real-literal-anywhere",
+    "requestedMode": "literal"
+  },
+  "resolution": {
+    "status": "unresolved",
+    "mode": "literal",
+    "tried": [
+      "literal"
+    ]
+  },
+  "verdict": "unresolved"
+}

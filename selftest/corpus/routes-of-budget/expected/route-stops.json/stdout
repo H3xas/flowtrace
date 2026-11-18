@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 2,
+  "query": {
+    "input": "ProductRepository.GetById",
+    "requestedMode": "symbol"
+  },
+  "resolution": {
+    "status": "resolved",
+    "mode": "symbol",
+    "tried": [
+      "symbol"
+    ],
+    "candidate": {
+      "mode": "symbol",
+      "kind": "method",
+      "ref": "ProductRepository.GetById",
+      "repo": "api",
+      "file": "src/DataAccess/ProductRepository.cs",
+      "line": 15
+    }
+  },
+  "verdict": "incomplete",
+  "completeness": {
+    "complete": false,
+    "routesWalked": 4,
+    "routesIncomplete": 3,
+    "entriesWalked": 0,
+    "reasons": [
+      {
+        "key": "POST orders/v1/checkout",
+        "repo": "api",
+        "file": "src/Controllers/OrdersController.cs",
+        "line": 36,
+        "reason": "forward walk reached its node safety budget"
+      },
+      {
+        "key": "POST orders/v1/replay",
+        "repo": "api",
+        "file": "src/Endpoints/ReplayEndpoints.cs",
+        "line": 21,
+        "reason": "forward walk reached its node safety budget"
+      },
+      {
+        "key": "POST stock/v1/reservations",
+        "repo": "stock",
+        "file": "src/Controllers/ReservationsController.cs",
+        "line": 18,
+        "reason": "forward walk reached its node safety budget"
+      }
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 2,
+  "query": {
+    "input": "OrderPlacedEvent",
+    "requestedMode": "literal",
+    "repo": "api"
+  },
+  "resolution": {
+    "status": "ambiguous",
+    "mode": "literal",
+    "tried": [
+      "literal"
+    ],
+    "candidates": [
+      {
+        "mode": "literal",
+        "kind": "message-key",
+        "ref": "consume.message=\"OrderPlacedEvent\"",
+        "repo": "api",
+        "file": "src/Messaging/OrderPlacedConsumer.cs",
+        "line": 10
+      },
+      {
+        "mode": "literal",
+        "kind": "message-key",
+        "ref": "publish.message=\"OrderPlacedEvent\"",
+        "repo": "api",
+        "file": "src/Services/OrderService.cs",
+        "line": 43
+      }
+    ]
+  },
+  "verdict": "ambiguous"
+}

@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 2,
+  "query": {
+    "input": "GizmoController.Activate",
+    "requestedMode": "symbol"
+  },
+  "resolution": {
+    "status": "resolved",
+    "mode": "symbol",
+    "tried": [
+      "symbol"
+    ],
+    "candidate": {
+      "mode": "symbol",
+      "kind": "method",
+      "ref": "GizmoController.Activate",
+      "repo": "api",
+      "file": "src/Controllers/GizmoController.cs",
+      "line": 25
+    }
+  },
+  "verdict": "routes",
+  "completeness": {
+    "complete": true,
+    "routesWalked": 2,
+    "routesIncomplete": 0,
+    "entriesWalked": 0
+  },
+  "routes": [
+    {
+      "key": "POST gizmos/v1/activate",
+      "repo": "api",
+      "file": "src/Controllers/GizmoController.cs",
+      "line": 24,
+      "witness": {
+        "hops": [
+          {
+            "repo": "api",
+            "kind": "route",
+            "ref": "POST gizmos/v1/activate",
+            "file": "src/Controllers/GizmoController.cs",
+            "line": 24,
+            "via": "start"
+          },
+          {
+            "repo": "api",
+            "kind": "method",
+            "ref": "GizmoController.Activate",
+            "file": "src/Controllers/GizmoController.cs",
+            "line": 25,
+            "via": "literal"
+          }
+        ],
+        "additionalPaths": 0
+      },
+      "coverage": {
+        "state": "none",
+        "levels": {
+          "route": {
+            "state": "none",
+            "observed": false,
+            "skippedOnly": false,
+            "match": []
+          },
+          "path": {
+            "state": "needs-reader",
+            "promotedBy": "an assertion on a response field only produced on that path, a follow-up read that observes the effect, or an assertion on a push effect",
+            "candidates": []
+          },
+          "disposition": {
+            "state": "needs-reader",
+            "promotedBy": "an asserted status or body that maps to exactly one error_return, validation or guard, or a toggle set and read with the toggled assertion",
+            "candidates": []
+          }
+        },
+        "parity": {
+          "cypress": "none",
+          "playwright": "none"
+        },
+        "evidence": {
+          "intercepts": 0,
+          "executing": 0,
+          "skipped": 0,
+          "specs": [],
+          "cypressSpecs": [],
+          "playwrightSpecs": [],
+          "match": [],
+          "tests": []
+        },
+        "seeds": [
+          {
+            "id": "U1",
+            "key": "9ca80636",
+            "state": "none",
+            "level": "none",
+            "verdictSource": null,
+            "dispositions": "error_return=taken",
+            "sinks": [
+              "→ 400 BadRequest"
+            ],
+            "reads": 0,
+            "response": "400 BadRequest",
+            "branchWeight": 3,
+            "sinkWeight": 0,
+            "evidence": [],
+            "evidenceMore": 0
+          },
+          {
+            "id": "U2",
+            "key": "d1dbda23",
+            "state": "none",
+            "level": "none",
+            "verdictSource": null,
+            "dispositions": "error_return=taken",
+            "sinks": [
+              "→ 403 Forbidden"
+            ],
+            "reads": 0,
+            "response": "403 Forbidden",
+            "branchWeight": 3,
+            "sinkWeight": 0,
+            "evidence": [],
+            "evidenceMore": 0
+          },
+          {
+            "id": "U3",
+            "key": "59c4ec93",
+            "state": "none",
+            "level": "none",
+            "verdictSource": null,
+            "dispositions": "happy path",
+            "sinks": [],
+            "reads": 0,
+            "response": null,
+            "branchWeight": 0,
+            "sinkWeight": 0,
+            "evidence": [],
+            "evidenceMore": 0
+          }
+        ],
+        "always": [],
+        "seedsTruncated": 0
+      }
+    }
+  ],
+  "routeCount": 1,
+  "entries": [],
+  "entryCount": 0,
+  "note": "route evidence is attached to the route and does not prove that the resolved point executed"
+}

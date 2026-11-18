@@ -50,6 +50,7 @@ import * as scoutCacheModule from '../lib/scout-cache.js';
 import * as skeletonModule from '../lib/skeleton.js';
 import * as spanModule from '../lib/span.js';
 import * as splitModule from '../lib/split.js';
+import { DEFAULT_TIME_BUDGET_SECONDS, createTimeBudget } from '../lib/time-budget.js';
 import { sourceFlowOf } from '../lib/source-flow.js';
 import { renderSourceFlowTrailer, sourceFlowLines, SOURCE_FLOW_LABEL } from '../lib/render-source-flow.js';
 import * as traceModule from '../lib/trace.js';
@@ -191,7 +192,8 @@ const USAGE = [
   '  the end of literal text it stands for that route and a longer one. A Playwright',
   '  request template is read as before.',
   '',
-  'routes-of <point> [--symbol | --literal] [--repo <id>] [--max-nodes N] [--json]',
+  'routes-of <point> [--symbol | --literal] [--repo <id>] [--max-nodes N]',
+  '          [--time-budget <seconds>] [--json]',
   '  Resolves <point> as repository-relative file:line, then exact method symbol, then',
   '  an exact allowlisted literal. --symbol and --literal force one mode and never fall',
   '  back. --repo scopes point resolution only; originating routes remain cross-repository.',
@@ -202,10 +204,23 @@ const USAGE = [
   '  beside the routes, each with its kind, class, method, site and witness. The verdict',
   '  is routes when a route reaches the point, entries when only entries do, else empty.',
   '  A resolved point with no routes exits 0. Unresolved or ambiguous input exits 2 and',
-  '  returns no route set. An incomplete forward walk, of a route, a gate or an entry,',
-  '  exits 4 and returns no partial set. JSON output is deterministic and carries',
-  '  schemaVersion 2, with entries, entryCount and completeness.entriesWalked; neither',
-  '  renderer claims that route-level test evidence proves execution of the resolved point.',
+  '  returns no route set. A forward walk, of a route, a gate or an entry, that reaches',
+  '  its node safety budget makes the result incomplete, with exit 4: the result names',
+  '  each stopped walk and lists the routes that complete walks reach, with no entries.',
+  '  A matching path that lacks repository-relative provenance exits 4 and returns no',
+  '  route set. --time-budget <seconds> limits the query to that many seconds from the',
+  '  start of the process, default 60, and takes a whole number of at least 1. The query',
+  '  counts its work: the nodes that its walks make, the witness paths that it builds',
+  '  and the routes whose coverage it computes. It reads the clock once each 64 nodes',
+  '  that a walk makes, once each 64 witness paths that it builds, and after the',
+  '  coverage of each route. After the deadline, flowtrace does at most one check',
+  '  interval of work in the current stage, then it writes the partial result. That',
+  '  result is incomplete, exits 4, names the limit in completeness.limit, counts the',
+  '  routes not examined in completeness.routesUnexamined and lists the routes proven',
+  '  before the stop. A listed route whose coverage did not finish has no coverage.',
+  '  JSON output is deterministic and carries schemaVersion 2, with entries, entryCount',
+  '  and completeness.entriesWalked; neither renderer claims that route-level test',
+  '  evidence proves execution of the resolved point.',
   '',
   'trace <start> [--depth N] [--max-nodes N] [--seeds] [--graph] [--json] [--expand]',
   '            [--expand-infra] [--no-fold] [--mermaid] [--html <file>] [--unscoped]',
@@ -1054,6 +1069,7 @@ function parseArgs(argv) {
     help: false,
     depth: undefined,
     maxNodes: undefined,
+    timeBudget: undefined,
     seeds: false,
     graph: false,
     json: false,
@@ -1236,6 +1252,13 @@ function parseArgs(argv) {
       options.graph = true;
     } else if (argument === '--json') {
       options.json = true;
+    } else if (argument === '--time-budget' || argument.startsWith('--time-budget=')) {
+      const value = argument.startsWith('--time-budget=') ? argument.slice('--time-budget='.length) : argv[++index];
+      const parsed = /^[0-9]+$/.test(value ?? '') ? Number(value) : Number.NaN;
+      if (!Number.isSafeInteger(parsed) || parsed < 1) {
+        throw new UsageError('--time-budget requires a whole number of seconds of at least 1');
+      }
+      options.timeBudget = parsed;
     } else if (argument === '--symbol') {
       options.symbol = true;
     } else if (argument === '--literal') {
@@ -2321,6 +2344,7 @@ async function runRoutesOf(config, options) {
     sinks: config.sinks,
     consumerEntryMethods: config.workerPatterns.consumerEntryMethods,
     repos: config.repos,
+    timeBudget: createTimeBudget(options.timeBudget ?? DEFAULT_TIME_BUDGET_SECONDS),
   });
   const exitCode =
     report.verdict === 'incomplete'
@@ -3386,6 +3410,9 @@ async function runCommand() {
   }
   if ((options.symbol || options.literal) && options.command !== 'routes-of') {
     return usage('--symbol and --literal are routes-of options');
+  }
+  if (options.timeBudget !== undefined && options.command !== 'routes-of') {
+    return usage('--time-budget is a routes-of option');
   }
   if (options.command === 'routes-of' && options.graph) {
     return usage('routes-of is fact-only and does not accept --graph');

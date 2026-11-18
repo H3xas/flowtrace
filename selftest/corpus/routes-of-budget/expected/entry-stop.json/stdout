@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 2,
+  "query": {
+    "input": "BerthLedger.Moor",
+    "requestedMode": "symbol"
+  },
+  "resolution": {
+    "status": "resolved",
+    "mode": "symbol",
+    "tried": [
+      "symbol"
+    ],
+    "candidate": {
+      "mode": "symbol",
+      "kind": "method",
+      "ref": "BerthLedger.Moor",
+      "repo": "harbor",
+      "file": "src/Services/Services.cs",
+      "line": 19
+    }
+  },
+  "verdict": "incomplete",
+  "completeness": {
+    "complete": false,
+    "routesWalked": 0,
+    "routesIncomplete": 7,
+    "entriesWalked": 0,
+    "reasons": [
+      {
+        "key": "POST lamps/v1/flash",
+        "repo": "harbor",
+        "file": "src/Controllers/LampController.cs",
+        "line": 18,
+        "reason": "forward walk reached its node safety budget"
+      },
+      {
+        "key": "actor TideActor.OnRose",
+        "repo": "harbor",
+        "file": "src/Actors/TideActor.cs",
+        "line": 24,
+        "reason": "entry walk reached its node safety budget"
+      },
+      {
+        "key": "actor TideActor.ReceiveAsync<TideFell>",
+        "repo": "harbor",
+        "file": "src/Actors/TideActor.cs",
+        "line": 25,
+        "reason": "entry walk reached its node safety budget"
+      },
+      {
+        "key": "hub DockHub.Ping",
+        "repo": "harbor",
+        "file": "src/Hubs/DockHub.cs",
+        "line": 17,
+        "reason": "entry walk reached its node safety budget"
+      },
+      {
+        "key": "hub DockHub.Moor",
+        "repo": "harbor",
+        "file": "src/Hubs/DockHub.cs",
+        "line": 32,
+        "reason": "entry walk reached its node safety budget"
+      },
+      {
+        "key": "hub DockHub.OnConnectedAsync",
+        "repo": "harbor",
+        "file": "src/Hubs/DockHub.cs",
+        "line": 37,
+        "reason": "entry walk reached its node safety budget"
+      },
+      {
+        "key": "hub DockHub.OnDisconnectedAsync",
+        "repo": "harbor",
+        "file": "src/Hubs/DockHub.cs",
+        "line": 42,
+        "reason": "entry walk reached its node safety budget"
+      }
+    ]
+  }
+}

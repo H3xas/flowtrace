@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 2,
+  "query": {
+    "input": "ProductRepository.GetById",
+    "requestedMode": "symbol"
+  },
+  "resolution": {
+    "status": "resolved",
+    "mode": "symbol",
+    "tried": [
+      "symbol"
+    ],
+    "candidate": {
+      "mode": "symbol",
+      "kind": "method",
+      "ref": "ProductRepository.GetById",
+      "repo": "api",
+      "file": "src/DataAccess/ProductRepository.cs",
+      "line": 15
+    }
+  },
+  "verdict": "incomplete",
+  "completeness": {
+    "complete": false,
+    "routesWalked": 7,
+    "routesIncomplete": 1,
+    "entriesWalked": 0,
+    "reasons": [
+      {
+        "key": "GET catalog/v1/products/*",
+        "repo": "api",
+        "file": "src/Controllers/CatalogController.cs",
+        "line": 29,
+        "reason": "a matching path lacks repository-relative provenance"
+      }
+    ]
+  }
+}

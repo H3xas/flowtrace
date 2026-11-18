@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 2,
+  "query": {
+    "input": "BerthLedger.Moor",
+    "requestedMode": "symbol"
+  },
+  "resolution": {
+    "status": "resolved",
+    "mode": "symbol",
+    "tried": [
+      "symbol"
+    ],
+    "candidate": {
+      "mode": "symbol",
+      "kind": "method",
+      "ref": "BerthLedger.Moor",
+      "repo": "harbor",
+      "file": "src/Services/Services.cs",
+      "line": 19
+    }
+  },
+  "verdict": "entries",
+  "completeness": {
+    "complete": true,
+    "routesWalked": 1,
+    "routesIncomplete": 0,
+    "entriesWalked": 6
+  },
+  "routes": [],
+  "routeCount": 0,
+  "entries": [
+    {
+      "kind": "hub",
+      "class": "DockHub",
+      "method": "Moor",
+      "repo": "harbor",
+      "file": "src/Hubs/DockHub.cs",
+      "line": 32,
+      "witness": {
+        "hops": [
+          {
+            "repo": "harbor",
+            "kind": "method",
+            "ref": "DockHub.Moor",
+            "file": "src/Hubs/DockHub.cs",
+            "line": 32,
+            "via": "start"
+          },
+          {
+            "repo": "harbor",
+            "kind": "class",
+            "ref": "IBerthLedger",
+            "file": "src/Hubs/DockHub.cs",
+            "line": 29,
+            "via": "ctor"
+          },
+          {
+            "repo": "harbor",
+            "kind": "class",
+            "ref": "BerthLedger",
+            "file": "src/Services/Services.cs",
+            "line": 19,
+            "via": "di"
+          },
+          {
+            "repo": "harbor",
+            "kind": "method",
+            "ref": "BerthLedger.Moor",
+            "file": "src/Services/Services.cs",
+            "line": 19,
+            "via": "body"
+          }
+        ],
+        "additionalPaths": 0
+      }
+    }
+  ],
+  "entryCount": 1,
+  "note": "route evidence is attached to the route and does not prove that the resolved point executed"
+}
