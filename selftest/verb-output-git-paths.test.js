@@ -12,7 +12,7 @@ import { dirname, join } from 'node:path';
 import { after, before, test } from 'node:test';
 
 import { classifyPath } from '../lib/affected.js';
-import { changedStats } from '../lib/split.js';
+import { changedStats, findTsconfig } from '../lib/split.js';
 import { CORPUS, runCli } from './helpers.js';
 
 const CONFIG = 'gizmo.config.json';
@@ -35,6 +35,7 @@ const BACKSLASH_CONTROLLER = 'Back\\slash.cs';
 
 let top;
 let checkout;
+let outDir;
 
 function controller(action) {
   const name = `${action[0].toUpperCase()}${action.slice(1)}Controller`;
@@ -90,6 +91,56 @@ function affected(extra) {
   return report;
 }
 
+/** One `split --json` run of the real command line, with its script written outside every checkout. */
+function splitRun(extra, { check = false } = {}) {
+  const scriptPath = join(outDir, 'commit-slices.sh');
+  const run = cli(['split', '--json', ...(check ? [] : ['--no-check']), '--out', scriptPath, ...extra]);
+  assert.equal(run.status, 0, `split ${extra.join(' ')}: exit ${run.status}\n${run.stderr}`);
+  const report = JSON.parse(run.stdout);
+  return { report, rows: report.slices.flatMap((slice) => slice.files), scriptPath };
+}
+
+/** The rename keeps its source path in the row, and every changed path has a row of its own. */
+function assertSplitRows(rows, label) {
+  const prefix = `${CHECKOUT}/backend/${CONTROLLERS}/`;
+  const moved = rows.find((row) => row.path === `${prefix}${MOVED.file}`);
+  assert.ok(moved, `${label}: the renamed file has a row`);
+  assert.equal(moved.status, 'R', `${label}: the rename keeps status R`);
+  assert.equal(moved.oldPath, `${prefix}${MOVED.from}`, `${label}: the row names the file it was renamed from`);
+  assert.deepEqual(rows.filter((row) => row.oldPath !== undefined).map((row) => row.path), [moved.path], `${label}: only the rename has an old path`);
+  assert.ok(!rows.some((row) => row.path === `${prefix}${MOVED.from}`), `${label}: the old name has no row of its own`);
+  for (const entry of TRACKED) {
+    assert.ok(rows.some((row) => row.path === `${prefix}${entry.file}` && row.status === 'M'), `${label}: ${JSON.stringify(entry.file)} has a modified row`);
+  }
+  assert.ok(rows.some((row) => row.path === `${prefix}${UNTRACKED.file}` && row.status === 'A'), `${label}: the new file has an added row`);
+  assert.ok(rows.some((row) => row.path === `${CHECKOUT}/backend/${BACKSLASH}`), `${label}: a backslash stays in its path`);
+}
+
+/**
+ * The script runs from the top level of the checkout, where git names every path, and each of
+ * its `git add` lines names one row. A dry run of those lines stages nothing and fails with
+ * exit 128 for a path that does not resolve from the directory the script moved to.
+ */
+function assertStagesFromTop({ rows, scriptPath }, label) {
+  const script = readFileSync(scriptPath, 'utf8');
+  const move = script.split('\n').find((entry) => entry.startsWith('cd '));
+  const where = spawnSync('bash', ['-c', `${move} && git rev-parse --show-prefix`], { encoding: 'utf8' });
+  assert.equal(where.status, 0, `${label}: ${where.stderr}`);
+  assert.equal(where.stdout, '\n', `${label}: the script moves to the top level of the checkout`);
+  assert.equal(script.match(/^git add -- /gm).length, rows.length, `${label}: one git add line for each row`);
+  const dryRun = join(outDir, 'dry-run.sh');
+  writeFileSync(
+    dryRun,
+    script
+      .split('\n')
+      .filter((entry) => !entry.startsWith('git commit'))
+      .join('\n')
+      .replace(/^git add -- /gm, 'git add --dry-run -- '),
+  );
+  const run = spawnSync('bash', [dryRun], { encoding: 'utf8' });
+  assert.equal(run.status, 0, `${label}: the staging lines run from the script directory\n${run.stderr}`);
+}
+
 const ODD_FILES = [...TRACKED.map((entry) => entry.file), UNTRACKED.file, MOVED.file];
 const ODD_ROUTES = [...TRACKED, UNTRACKED, MOVED].map((entry) => `GET odd/v1/${entry.action}`);
 
@@ -108,6 +159,7 @@ function assertAttributed(report, label) {
 }
 
 before(() => {
+  outDir = mkdtempSync(join(tmpdir(), 'flowtrace-git-paths-out-'));
   top = mkdtempSync(join(tmpdir(), 'flowtrace-git-paths-'));
   checkout = join(top, CHECKOUT);
   cpSync(CORPUS, checkout, { recursive: true, filter: (source) => !source.split(/[\\/]/).includes('out') });
@@ -138,6 +190,7 @@ before(() => {
 
 after(() => {
   if (top) rmSync(top, { recursive: true, force: true });
+  if (outDir) rmSync(outDir, { recursive: true, force: true });
 });
 
 test('Verb output AC-14: affected names every working-tree and untracked path byte for byte', () => {
@@ -176,12 +229,30 @@ test('Verb output AC-15: split rows key each path on its new name with counts an
   assert.equal(rows.length, TRACKED.length + 4, 'one row for each changed path and nothing else');
 });
 
+test('Verb output AC-15: split --json keeps the old path of a rename and its script stages from the git top level', () => {
+  const run = splitRun([]);
+  assertSplitRows(run.rows, 'working tree');
+  assertStagesFromTop(run, 'working tree');
+  const checked = splitRun([], { check: true });
+  assertSplitRows(checked.rows, 'working tree with checks');
+  assertStagesFromTop(checked, 'working tree with checks');
+  const specs = checked.report.slices.map((slice) => slice.check.specs.status);
+  assert.ok(specs.includes('pass'), `the slice check attributes the nested paths: ${JSON.stringify(checked.report.slices.map((slice) => slice.check))}`);
+});
+
+// The staged and committed splits run here because this test is the one that stages and commits.
 test('Verb output AC-14: affected --staged and a --diff range name the same paths', () => {
   git('add', '-A');
   assertAttributed(affected(['--staged']), '--staged');
+  const staged = splitRun(['--staged']);
+  assertSplitRows(staged.rows, '--staged');
+  assertStagesFromTop(staged, '--staged');
   git('commit', '-q', '-m', 'odd names');
   extract();
   assertAttributed(affected(['--diff', 'HEAD~1..HEAD']), '--diff HEAD~1..HEAD');
+  const range = splitRun(['--diff', 'HEAD~1..HEAD']);
+  assertSplitRows(range.rows, '--diff HEAD~1..HEAD');
+  assertStagesFromTop(range, '--diff HEAD~1..HEAD');
 
   const rows = changedStats(checkout, { diff: 'HEAD~1..HEAD' });
   const moved = rows.find((row) => row.status === 'R');
@@ -350,4 +421,39 @@ test('Verb output AC-14: a backslash path that is not production source adds no 
     report.changed.files.filter((file) => file.path.includes('\\')).map((file) => file.kind).sort(),
     ['config', 'generated', 'spec'],
   );
+});
+
+test('Verb output AC-15: a slice under a nested root finds the tsconfig above its files', (t) => {
+  const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'flowtrace-split-nested-')));
+  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  const put = (path, text) => {
+    mkdirSync(dirname(join(scratch, path)), { recursive: true });
+    writeFileSync(join(scratch, path), text);
+  };
+  put('pkg/backend/src/tsconfig.json', '{}\n');
+  put('pkg/backend/src/a.ts', 'export const a = 1;\n');
+  put('other/b.ts', 'export const b = 1;\n');
+  put('flowtrace.config.json', JSON.stringify({ out: 'out', repos: [{ id: 'api', kind: 'backend', root: 'pkg/backend', role: ['api'] }] }));
+  const vcs = (...args) => {
+    const run = spawnSync('git', args, { cwd: scratch, encoding: 'utf8' });
+    assert.equal(run.status, 0, `git ${args.join(' ')}: ${run.stderr}`);
+  };
+  vcs('init', '-q');
+  vcs('config', 'user.email', 'selftest@example.invalid');
+  vcs('config', 'user.name', 'flowtrace selftest');
+  vcs('add', '-A');
+  vcs('commit', '-q', '-m', 'initial');
+  put('pkg/backend/src/a.ts', 'export const a = 2;\n');
+  put('other/b.ts', 'export const b = 2;\n');
+
+  const script = join(outDir, 'nested.sh');
+  const run = runCli(['split', '--json', '--out', script, '--config', 'flowtrace.config.json'], { cwd: scratch });
+  assert.equal(run.status, 0, run.stderr);
+  const files = JSON.parse(run.stdout).slices.flatMap((slice) => slice.files.map((file) => ({ path: file.path, slice })));
+  assert.deepEqual(files.map((file) => file.path).sort(), ['other/b.ts', 'pkg/backend/src/a.ts']);
+  const own = files.find((file) => file.path === 'pkg/backend/src/a.ts').slice;
+  assert.equal(own.check.tsc.project, 'src/tsconfig.json', JSON.stringify(own.check.tsc));
+  const outside = files.find((file) => file.path === 'other/b.ts').slice;
+  assert.equal(outside.check.tsc.project, undefined, 'a file outside the configured root has no project of this root');
+  assert.equal(findTsconfig(join(scratch, 'pkg', 'backend'), ['src/a.ts']), join(scratch, 'pkg', 'backend', 'src', 'tsconfig.json'));
 });

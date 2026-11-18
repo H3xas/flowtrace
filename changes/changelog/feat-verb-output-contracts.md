@@ -12,7 +12,10 @@
   with a non-ASCII character, a quote, a backslash, a tab, a newline or a space at the start or
   end is named byte for byte. No path is trimmed. Untracked paths are named from the top
   level of the working tree, as the diff names every other path. A `split` rename row keeps
-  the old path in `oldPath`.
+  the old path in `oldPath`. The `split` script stages each path from the top level of the
+  working tree. If the configured repository root is a folder below it, the script still
+  runs from the top level. The slice check reads the `tsconfig.json` of that root through
+  the same paths.
 - `affected` widens to the full suite and exits 4 for every changed production source path that
   holds a backslash, not only for a controller. The new `source-path` rung names the path and
   says that the fact format cannot keep a backslash for exact matching. It holds next to a
@@ -48,3 +51,5 @@
   `next: [{ argv, rule }]`. Each line quotes its arguments for a POSIX shell and repeats the
   run's `--area` value and `--config` path, so it runs back unchanged. Under
   `--playwright-args` and `--dotnet-filter` the lines go to stderr. Exit codes do not change.
+  If coverage dropped since the baseline, the `check` line that `affected` suggests for an
+  existing baseline exits 1 with the regression report, as `check` does.

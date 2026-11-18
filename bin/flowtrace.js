@@ -1491,7 +1491,13 @@ function sliceCheck(config, options, source) {
   } catch (error) {
     reasons.specs = `affected unavailable (${error.message.split('\n')[0]})`;
   }
-  return createSliceCheck({ root: source.root, runTsc: tscRunner(source.root), affectedFor, reasons });
+  return createSliceCheck({
+    root: source.root,
+    prefix: affectedModule.gitDiffPrefix(source.root) ?? '',
+    runTsc: tscRunner(source.root),
+    affectedFor,
+    reasons,
+  });
 }
 
 /**
@@ -1559,7 +1565,8 @@ async function runSplit(config, options) {
     maxLines: options.maxLines,
     check,
     repo: source.id,
-    repoRoot: source.root,
+    // The script stages the paths git names, and git names them from the top of the checkout.
+    repoRoot: splitModule.pathBase(source.root),
     ticketPrefix: config.split ? config.split.ticketPrefix : null,
   });
 
