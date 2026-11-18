@@ -12,7 +12,8 @@
  *      ESM module graph has to be flattened first. The bundler below is a
  *      deliberately small, dependency-free implementation of the common
  *      ESM subset (named/default/namespace import and export, relative
- *      specifiers, node: builtins, import.meta.url). It throws a clear
+ *      specifiers, node: builtins, import.meta.url, and import() of a
+ *      literal relative specifier). It throws a clear
  *      error on anything outside that subset rather than emitting broken
  *      output; see the "Bundler limitations" comment further down.
  *   2. Ask Node to turn that single file into a SEA blob.
@@ -284,6 +285,9 @@ function destructureExpr(named) {
  *   - `import` and `export` count only in code: the same words in a
  *     comment, a string, a template literal or a regex literal are text
  *     (see `maskSource`). An import is recognised at the start of a line.
+ *   - `import()` is bundled only with one literal relative specifier, such
+ *     as `import('../lib/x.js')`. A computed, template, builtin or package
+ *     specifier is refused, because the bundle has no loader to resolve it.
  *   - `export default <anonymous expression>` is only supported for the
  *     named-function, named-class, and bare-identifier forms.
  *   - multi-declarator exports (`export const a = 1, b = 2;`) are not
@@ -362,6 +366,25 @@ function readSource(filePath) {
  */
 function rewriteImports(src, filePath) {
   src = rewriteCode(src, filePath, /import\.meta\.url/dg, () => "require('node:url').pathToFileURL(__filename).toString()");
+
+  // `import('<relative spec>')`: the module joins the bundle like a static import. The promise
+  // resolves after the synchronous bundle body ends, when every inlined module is initialised.
+  src = rewriteCode(
+    src,
+    filePath,
+    /(?<![.\w$])import\s*\(\s*('[^'\n]*'|"[^"\n]*")?\s*(\))?/dg,
+    (match, text) => {
+      const quoted = text(1);
+      const spec = quoted === undefined ? undefined : quoted.slice(1, -1);
+      if (match[2] === undefined || spec === undefined || !isLocalSpecifier(spec)) {
+        throw new Error(
+          `Unsupported dynamic import: only a literal relative specifier is bundled: ${shown(filePath)}`,
+        );
+      }
+      const { varName } = bundleModule(resolveLocalModule(filePath, spec));
+      return `Promise.resolve().then(() => ${varName})`;
+    },
+  );
 
   // Side-effect-only imports: `import '<spec>';`
   src = rewriteCode(src, filePath, /^import\s*['"]([^'"]+)['"]\s*;?/dgm, (_match, text) => {

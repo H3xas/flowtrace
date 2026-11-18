@@ -7,61 +7,31 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join as joinPath, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import nodeModule from 'node:module';
 
 import { loadConfig } from '../lib/config.js';
-import { routeSlugFor, writeKeyedPage } from '../lib/slug.js';
 import {
   externalLocations, fact, factState, factsHeader, producerSummary, staleFactsWarnings, validateFacts,
 } from '../lib/facts.js';
-import {
-  countWalks, frontierLines, noticeLine, requireCompleteFailures, requireCompleteLines, statusLines, walkFails, walkMark,
-  walkMarkText,
-} from '../lib/result-status.js';
 
-import * as affectedModule from '../lib/affected.js';
-import * as assertionSurfaceModule from '../lib/assertion-surface.js';
-import * as calibrateModule from '../lib/calibrate.js';
-import * as casesModule from '../lib/cases.js';
-import * as chainsModule from '../lib/chains.js';
-import * as checkModule from '../lib/check.js';
-import * as componentPagesModule from '../lib/component-pages.js';
-import * as componentSpanModule from '../lib/component-span.js';
-import * as coverModule from '../lib/cover.js';
-import * as decisionsModule from '../lib/decisions.js';
-import * as joinModule from '../lib/join.js';
-import * as joinDriftModule from '../lib/join-drift.js';
-import * as joinExportModule from '../lib/join-export.js';
-import * as packetsModule from '../lib/packets.js';
-import * as readinessModule from '../lib/readiness.js';
-import * as renderModule from '../lib/render.js';
-import * as renderComponentSpanHtmlModule from '../lib/render-component-span-html.js';
-import * as renderCoverModule from '../lib/render-cover.js';
-import * as renderGraphModule from '../lib/render-graph.js';
-import * as renderHtmlModule from '../lib/render-html.js';
-import * as renderSpanHtmlModule from '../lib/render-span-html.js';
-import * as renderTreeModule from '../lib/render-tree.js';
-import * as renderTreeHtmlModule from '../lib/render-tree-html.js';
-import * as routesOfModule from '../lib/routes-of.js';
-import * as runtimeCoverModule from '../lib/runtime-cover.js';
-import * as scaffoldModule from '../lib/scaffold.js';
-import * as scopeModule from '../lib/scope.js';
-import * as scoutModule from '../lib/scout.js';
-import * as scoutCacheModule from '../lib/scout-cache.js';
-import * as skeletonModule from '../lib/skeleton.js';
-import * as spanModule from '../lib/span.js';
-import * as splitModule from '../lib/split.js';
-import { DEFAULT_TIME_BUDGET_SECONDS, createTimeBudget } from '../lib/time-budget.js';
-import { sourceFlowOf } from '../lib/source-flow.js';
-import { renderSourceFlowTrailer, sourceFlowLines, SOURCE_FLOW_LABEL } from '../lib/render-source-flow.js';
-import * as traceModule from '../lib/trace.js';
+// Only the argument scan, the configuration load and the dispatch load at start. Each verb
+// loads its own modules in its dispatch branch, so a command reads and compiles only what it
+// runs. The compile cache turns on after the start set, so it holds only the verb modules.
+if (typeof nodeModule.enableCompileCache === 'function' && !process.env.NODE_DISABLE_COMPILE_CACHE) {
+  nodeModule.enableCompileCache();
+}
 
-import * as backendExtractor from '../lib/extract/backend.js';
-import * as emailTemplatesExtractor from '../lib/extract/email-templates.js';
-import * as mobileExtractor from '../lib/extract/mobile.js';
-import * as playwrightExtractor from '../lib/extract/playwright.js';
-import * as extractRunModule from '../lib/extract/run.js';
-import * as webExtractor from '../lib/extract/web.js';
-import { CONTROL_EVIDENCE_VERSION } from '../lib/control-evidence.js';
+// Set by the dispatch branch of the verb that runs.
+let affectedModule, assertionSurfaceModule, calibrateModule, casesModule, chainsModule, checkModule,
+    componentPagesModule, componentSpanModule, coverModule, decisionsModule, extractRunModule,
+    joinDriftModule, joinExportModule, joinModule, packetsModule, readinessModule,
+    renderComponentSpanHtmlModule, renderCoverModule, renderGraphModule, renderModule,
+    renderSpanHtmlModule, renderTreeHtmlModule, renderTreeModule, routesOfModule,
+    runtimeCoverModule, scaffoldModule, scopeModule, scoutCacheModule, scoutModule, skeletonModule,
+    spanModule, splitModule, traceModule, routeSlugFor, writeKeyedPage, countWalks, noticeLine,
+    requireCompleteFailures, requireCompleteLines, walkFails, walkMark, walkMarkText,
+    DEFAULT_TIME_BUDGET_SECONDS, createTimeBudget, sourceFlowOf, renderSourceFlowTrailer,
+    sourceFlowLines, SOURCE_FLOW_LABEL, CONTROL_EVIDENCE_VERSION;
 
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const COMMANDS = new Set([
@@ -1060,7 +1030,7 @@ function writeJson(target, value) {
   writeFileSync(target, `${JSON.stringify(value, null, 2)}\n`);
 }
 
-function parseArgs(argv) {
+async function parseArgs(argv) {
   const options = {
     command: undefined,
     start: undefined,
@@ -1272,7 +1242,8 @@ function parseArgs(argv) {
     } else if (argument === '--from-handler' || argument.startsWith('--from-handler=')) {
       const value = argument.startsWith('--from-handler=') ? argument.slice('--from-handler='.length) : argv[++index];
       if (value === undefined || value.startsWith('-')) throw new UsageError('--from-handler requires a selector');
-      const parsedSelector = traceModule.parseHandlerSelector(value);
+      const { parseHandlerSelector } = await import('../lib/trace.js');
+      const parsedSelector = parseHandlerSelector(value);
       if (parsedSelector.error) throw new UsageError(parsedSelector.error);
       options.fromHandler = value;
     } else if (argument === '--from-component' || argument.startsWith('--from-component=')) {
@@ -1393,16 +1364,17 @@ function parseArgs(argv) {
  * disk at run time: a single-file build has no `lib/` beside the executable.
  */
 const EXTRACTORS = {
-  backend: backendExtractor,
-  contracts: backendExtractor,
-  mobile: mobileExtractor,
-  playwright: playwrightExtractor,
-  web: webExtractor,
-  'email-templates': emailTemplatesExtractor,
+  backend: () => import('../lib/extract/backend.js'),
+  contracts: () => import('../lib/extract/backend.js'),
+  mobile: () => import('../lib/extract/mobile.js'),
+  playwright: () => import('../lib/extract/playwright.js'),
+  web: () => import('../lib/extract/web.js'),
+  'email-templates': () => import('../lib/extract/email-templates.js'),
 };
 
-function loadExtractor(repo) {
-  const module = EXTRACTORS[repo.kind];
+async function loadExtractor(repo) {
+  const load = Object.hasOwn(EXTRACTORS, repo.kind) ? EXTRACTORS[repo.kind] : undefined;
+  const module = load ? await load() : undefined;
   if (!module || typeof module.extract !== 'function') {
     throw new Error(
       `no extractor for kind "${repo.kind}" (repo "${repo.id}"): expected one of ${Object.keys(EXTRACTORS).join(', ')}`,
@@ -3370,7 +3342,7 @@ async function main() {
 async function runCommand() {
   let options;
   try {
-    options = parseArgs(process.argv.slice(2));
+    options = await parseArgs(process.argv.slice(2));
   } catch (error) {
     return usage(error.message);
   }
@@ -3452,7 +3424,7 @@ async function runCommand() {
   if (options.revs !== undefined && options.command !== 'decisions') {
     return usage('--revs is a decisions option');
   }
-  if (options.command === 'decisions' && !decisionsModule.parseRevs(options.revs)) {
+  if (options.command === 'decisions' && !(await import('../lib/decisions.js')).parseRevs(options.revs)) {
     return usage(REVS_USAGE);
   }
   if (options.command === 'scope' && !options.area) {
@@ -3490,63 +3462,159 @@ async function runCommand() {
   }
   try {
     if (options.command === 'trace') {
+      traceModule = await import('../lib/trace.js');
+      componentPagesModule = await import('../lib/component-pages.js');
+      renderGraphModule = await import('../lib/render-graph.js');
+      ({ renderSourceFlowTrailer, sourceFlowLines, SOURCE_FLOW_LABEL } = await import('../lib/render-source-flow.js'));
+      renderTreeModule = await import('../lib/render-tree.js');
+      renderTreeHtmlModule = await import('../lib/render-tree-html.js');
+      ({ countWalks, noticeLine, requireCompleteFailures, requireCompleteLines, walkFails, walkMark, walkMarkText } = await import('../lib/result-status.js'));
+      ({ sourceFlowOf } = await import('../lib/source-flow.js'));
+      scoutModule = await import('../lib/scout.js');
+      scoutCacheModule = await import('../lib/scout-cache.js');
       return await runTrace(config, options);
     }
     if (options.command === 'routes-of') {
+      routesOfModule = await import('../lib/routes-of.js');
+      ({ DEFAULT_TIME_BUDGET_SECONDS, createTimeBudget } = await import('../lib/time-budget.js'));
       return await runRoutesOf(config, options);
     }
     if (options.command === 'span') {
+      spanModule = await import('../lib/span.js');
+      componentSpanModule = await import('../lib/component-span.js');
+      renderComponentSpanHtmlModule = await import('../lib/render-component-span-html.js');
+      renderSpanHtmlModule = await import('../lib/render-span-html.js');
+      ({ countWalks, noticeLine, requireCompleteFailures, requireCompleteLines, walkFails, walkMark, walkMarkText } = await import('../lib/result-status.js'));
+      skeletonModule = await import('../lib/skeleton.js');
+      ({ routeSlugFor, writeKeyedPage } = await import('../lib/slug.js'));
+      scoutModule = await import('../lib/scout.js');
+      scoutCacheModule = await import('../lib/scout-cache.js');
       return await runSpan(config, options);
     }
     if (options.command === 'chains') {
+      chainsModule = await import('../lib/chains.js');
+      renderTreeHtmlModule = await import('../lib/render-tree-html.js');
+      ({ countWalks, noticeLine, requireCompleteFailures, requireCompleteLines, walkFails, walkMark, walkMarkText } = await import('../lib/result-status.js'));
       return await runChains(config, options);
     }
     if (options.command === 'surface') {
+      assertionSurfaceModule = await import('../lib/assertion-surface.js');
+      renderTreeModule = await import('../lib/render-tree.js');
+      ({ countWalks, noticeLine, requireCompleteFailures, requireCompleteLines, walkFails, walkMark, walkMarkText } = await import('../lib/result-status.js'));
+      traceModule = await import('../lib/trace.js');
+      scoutModule = await import('../lib/scout.js');
+      scoutCacheModule = await import('../lib/scout-cache.js');
       return await runSurface(config, options);
     }
     if (options.command === 'skeleton') {
+      skeletonModule = await import('../lib/skeleton.js');
+      assertionSurfaceModule = await import('../lib/assertion-surface.js');
+      ({ countWalks, noticeLine, requireCompleteFailures, requireCompleteLines, walkFails, walkMark, walkMarkText } = await import('../lib/result-status.js'));
+      scaffoldModule = await import('../lib/scaffold.js');
+      traceModule = await import('../lib/trace.js');
+      scoutModule = await import('../lib/scout.js');
+      scoutCacheModule = await import('../lib/scout-cache.js');
       return await runSkeleton(config, options);
     }
     if (options.command === 'cover') {
+      coverModule = await import('../lib/cover.js');
+      packetsModule = await import('../lib/packets.js');
+      renderCoverModule = await import('../lib/render-cover.js');
+      ({ countWalks, noticeLine, requireCompleteFailures, requireCompleteLines, walkFails, walkMark, walkMarkText } = await import('../lib/result-status.js'));
+      runtimeCoverModule = await import('../lib/runtime-cover.js');
+      traceModule = await import('../lib/trace.js');
+      scoutModule = await import('../lib/scout.js');
+      scoutCacheModule = await import('../lib/scout-cache.js');
       return await runCover(config, options);
     }
     if (options.command === 'scope') {
+      scopeModule = await import('../lib/scope.js');
+      coverModule = await import('../lib/cover.js');
+      ({ countWalks, noticeLine, requireCompleteFailures, requireCompleteLines, walkFails, walkMark, walkMarkText } = await import('../lib/result-status.js'));
+      traceModule = await import('../lib/trace.js');
+      scoutModule = await import('../lib/scout.js');
+      scoutCacheModule = await import('../lib/scout-cache.js');
       return await runScope(config, options);
     }
     if (options.command === 'affected') {
+      affectedModule = await import('../lib/affected.js');
+      coverModule = await import('../lib/cover.js');
+      ({ countWalks, noticeLine, requireCompleteFailures, requireCompleteLines, walkFails, walkMark, walkMarkText } = await import('../lib/result-status.js'));
+      traceModule = await import('../lib/trace.js');
+      scoutModule = await import('../lib/scout.js');
+      scoutCacheModule = await import('../lib/scout-cache.js');
       return await runAffected(config, options);
     }
     if (options.command === 'decisions') {
+      decisionsModule = await import('../lib/decisions.js');
       return runDecisions(config, options);
     }
     if (options.command === 'scaffold') {
+      scaffoldModule = await import('../lib/scaffold.js');
+      coverModule = await import('../lib/cover.js');
+      packetsModule = await import('../lib/packets.js');
+      traceModule = await import('../lib/trace.js');
+      scoutModule = await import('../lib/scout.js');
+      scoutCacheModule = await import('../lib/scout-cache.js');
       return await runScaffold(config, options);
     }
     if (options.command === 'cases') {
+      casesModule = await import('../lib/cases.js');
+      coverModule = await import('../lib/cover.js');
+      traceModule = await import('../lib/trace.js');
+      scoutModule = await import('../lib/scout.js');
+      scoutCacheModule = await import('../lib/scout-cache.js');
       return await runCases(config, options);
     }
     if (options.command === 'split') {
+      splitModule = await import('../lib/split.js');
+      affectedModule = await import('../lib/affected.js');
       return await runSplit(config, options);
     }
     if (options.command === 'check') {
+      checkModule = await import('../lib/check.js');
+      coverModule = await import('../lib/cover.js');
+      ({ countWalks, noticeLine, requireCompleteFailures, requireCompleteLines, walkFails, walkMark, walkMarkText } = await import('../lib/result-status.js'));
+      traceModule = await import('../lib/trace.js');
+      scoutModule = await import('../lib/scout.js');
+      scoutCacheModule = await import('../lib/scout-cache.js');
       return await runCheck(config, options);
     }
     if (options.command === 'calibrate') {
+      calibrateModule = await import('../lib/calibrate.js');
+      packetsModule = await import('../lib/packets.js');
       return await runCalibrate(options);
     }
     if (options.command === 'readiness') {
+      readinessModule = await import('../lib/readiness.js');
+      ({ countWalks, noticeLine, requireCompleteFailures, requireCompleteLines, walkFails, walkMark, walkMarkText } = await import('../lib/result-status.js'));
+      traceModule = await import('../lib/trace.js');
+      scoutModule = await import('../lib/scout.js');
+      scoutCacheModule = await import('../lib/scout-cache.js');
       return await runReadiness(config, options);
     }
     if (options.command === 'join') {
+      joinModule = await import('../lib/join.js');
+      if (options.against || options.snapshot || options.exportEdges) {
+        joinDriftModule = await import('../lib/join-drift.js');
+        joinExportModule = await import('../lib/join-export.js');
+        traceModule = await import('../lib/trace.js');
+        ({ countWalks, noticeLine, requireCompleteFailures, requireCompleteLines, walkFails, walkMark, walkMarkText } = await import('../lib/result-status.js'));
+      }
       return await runJoin(config, options);
     }
     if (options.command === 'extract' || options.command === 'all') {
+      extractRunModule = await import('../lib/extract/run.js');
+      ({ CONTROL_EVIDENCE_VERSION } = await import('../lib/control-evidence.js'));
       await runExtract(config, options.repo);
     }
     if (options.command === 'all') {
+      joinModule = await import('../lib/join.js');
       await runJoin(config);
     }
     if (options.command === 'render' || options.command === 'all') {
+      renderModule = await import('../lib/render.js');
+      ({ routeSlugFor, writeKeyedPage } = await import('../lib/slug.js'));
       await runRender(config);
     }
   } catch (error) {
