@@ -366,6 +366,21 @@ test('Scoped freshness AC-10: the freshness reads start no ls-files, and extract
   const calls = counter.calls();
   assert.ok(calls.some((line) => line.startsWith('diff ')), calls.join(' | '));
   assert.ok(calls.some((line) => line.startsWith('ls-files --others')), 'the untracked path read stays');
+
+  // Sets without the scope give the answer of the earlier rule: the whole working tree counts.
+  write(dir, 'notes/readme.md', 'outside every scope\n');
+  asLegacy(dir, 'admin');
+  asLegacy(dir, 'shop');
+  const legacy = cli(dir, ['affected', '--area', AREA, '--json']);
+  assert.equal(legacy.status, 3, legacy.stderr);
+  const legacyDoc = JSON.parse(legacy.stdout);
+  const legacyChanged = legacyDoc.changed.files.map((file) => `${file.repo}:${file.path}:${file.kind}`).sort();
+  assert.deepEqual(legacyChanged, ['admin:src/extra.ts:source', 'null:notes/readme.md:unmapped', 'shop:src/app.ts:source']);
+  assert.deepEqual(legacyDoc.stale, [
+    { message: `flowtrace: facts for admin predate 3 uncommitted changes in the working tree (extracted at ${head}, still HEAD) — not stale, gates nothing`, kind: 'worktree' },
+    { message: `flowtrace: facts for shop predate 3 uncommitted changes in the working tree (extracted at ${head}, still HEAD) — not stale, gates nothing`, kind: 'worktree' },
+  ]);
+  assert.equal(legacy.stderr, legacyDoc.stale.map((entry) => `${entry.message}\n`).join(''));
 });
 
 test('Scoped freshness AC-11: each git state inside the scope moves the digest, and a read git cannot make is never a clean tree', async (t) => {
@@ -466,6 +481,30 @@ test('Scoped freshness AC-11: each git state inside the scope moves the digest, 
     assert.ok(JSON.parse(legacy.stdout).freshness.sets.every((entry) => entry.freshness === 'not-observed'), 'nor for a set without the scope');
     extract(dir, failing.env);
     assert.equal(header(dir, 'shop').headSha, undefined, 'a failed status read stamps nothing');
+  });
+
+  await t.test('a moved HEAD is head-stale also when the status read fails', () => {
+    const dir = monorepo(t);
+    extract(dir);
+    asLegacy(dir, 'admin');
+    const sha = header(dir, 'shop').headSha.slice(0, 7);
+    write(dir, 'notes/readme.md', 'committed\n');
+    save(dir, 'move HEAD');
+    const head = git(dir, 'rev-parse', 'HEAD').trim().slice(0, 7);
+    const failing = wrappedGit(t, { fail: 'status' });
+    const warnings = ['admin', 'shop'].map((repo) =>
+      `flowtrace: facts for ${repo} are stale (extracted at ${sha}, HEAD ${head}; 0 changed files) — run flowtrace extract --repo ${repo}`);
+
+    const scoped = cli(dir, ['scope', '--area', AREA, '--json'], failing.env);
+    assert.equal(scoped.status, 0, scoped.stderr);
+    assert.deepEqual(JSON.parse(scoped.stdout).freshness.sets, [
+      { repo: 'admin', freshness: 'head-stale' },
+      { repo: 'shop', freshness: 'head-stale' },
+    ]);
+    for (const warning of warnings) assert.ok(scoped.stderr.includes(warning), scoped.stderr);
+
+    const checked = cli(dir, ['check', '--area', AREA, '--json'], failing.env);
+    assert.equal(checked.status, 4, `check refuses facts behind HEAD: ${checked.stderr}`);
   });
 });
 
