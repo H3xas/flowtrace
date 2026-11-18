@@ -1525,18 +1525,22 @@ function readBaseline(target) {
  * the repository HEAD, so a baseline is never authored from a snapshot that could not be
  * trusted for a compare.
  */
-// One answer cache for each out directory and binary of this invocation, written once after the verb.
-const scoutStores = new Map();
+// One answer cache and one set of roots that refused a batch for each out directory and binary
+// of this invocation, so every wrapper a verb builds shares them. The cache is written once,
+// after the verb.
+const scoutShared = new Map();
 
-function scoutStoreFor(config) {
+function scoutSharedFor(config) {
   const bin = config.scout ? config.scout.bin : undefined;
   const key = JSON.stringify([resolve(config.out || 'out'), bin ?? null]);
-  if (!scoutStores.has(key)) scoutStores.set(key, scoutCacheModule.createScoutCache({ outDir: config.out, bin }));
-  return scoutStores.get(key);
+  if (!scoutShared.has(key)) {
+    scoutShared.set(key, { store: scoutCacheModule.createScoutCache({ outDir: config.out, bin }), batchRefusals: new Set() });
+  }
+  return scoutShared.get(key);
 }
 
 function persistScoutStores() {
-  for (const store of scoutStores.values()) store.persist();
+  for (const { store } of scoutShared.values()) store.persist();
 }
 
 /** The scout wrapper for this invocation, with the configured concurrency limit and answer cache. */
@@ -1547,7 +1551,7 @@ function createScoutFor(config, extras = {}) {
     concurrency: config.scout ? config.scout.concurrency : undefined,
     outDir: config.out,
     repos: config.repos,
-    store: scoutStoreFor(config),
+    ...scoutSharedFor(config),
     ...extras,
   });
 }
