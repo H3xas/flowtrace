@@ -254,6 +254,12 @@ directory, a 60-second limit, and a small preload written to `out/.pw-list-prelo
 pins every request for `@playwright/test` to the one installed copy, so a suite that vendors
 a second copy inside a helper package still lists.
 
+The listing of each repository with `"titles": true` starts when `extract` starts, so it runs
+while the other repositories parse. A small runner, written to `out/.pw-list-runner.cjs`,
+starts the command and writes its output to a folder under `out/.pw-list/`. `extract` reads
+that output when it reaches the repository, and then removes the folder. The facts, the
+messages and their order are the same as for a listing that runs at that point.
+
 Which distributions collect titles: a checkout and the npm package, both of which run under
 Node. The single-file executable from the releases page does not. It embeds its own runtime
 and does not process Node's command-line options, so it cannot start list mode, and the tool

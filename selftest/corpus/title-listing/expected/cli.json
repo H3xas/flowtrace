@@ -1,0 +1,318 @@
+{
+  "listing succeeds": {
+    "status": 0,
+    "stdout": "extract suite (playwright): 4 facts, 2 titles -> out/facts/suite.json\n",
+    "stderr": "",
+    "facts": {
+      "suite.json": {
+        "repo": "suite",
+        "kind": "playwright",
+        "generatedFrom": "flowtrace 0.5.1",
+        "generatedAt": "2026-01-01T00:00:00.000Z",
+        "titles": {
+          "status": "ok",
+          "facts": 2,
+          "refused": 0
+        },
+        "facts": [
+          {
+            "type": "pw_test",
+            "file": "tests/cart.spec.ts",
+            "line": 3,
+            "spec": "tests/cart.spec.ts",
+            "test": "opens the cart",
+            "skipped": false,
+            "eligibility": "eligible",
+            "guards": []
+          },
+          {
+            "type": "pw_backend",
+            "file": "tests/cart.spec.ts",
+            "line": 3,
+            "spec": "tests/cart.spec.ts",
+            "test": "opens the cart",
+            "skipped": false,
+            "backend": "real",
+            "sites": []
+          },
+          {
+            "type": "pw_test",
+            "file": "tests/cart.spec.ts",
+            "line": 6,
+            "spec": "tests/cart.spec.ts",
+            "test": "renders a ${size} card",
+            "skipped": false,
+            "eligibility": "eligible",
+            "guards": []
+          },
+          {
+            "type": "pw_backend",
+            "file": "tests/cart.spec.ts",
+            "line": 6,
+            "spec": "tests/cart.spec.ts",
+            "test": "renders a ${size} card",
+            "skipped": false,
+            "backend": "real",
+            "sites": []
+          },
+          {
+            "type": "pw_title",
+            "file": "tests/cart.spec.ts",
+            "line": 3,
+            "spec": "tests/cart.spec.ts",
+            "titles": [
+              "opens the cart"
+            ]
+          },
+          {
+            "type": "pw_title",
+            "file": "tests/cart.spec.ts",
+            "line": 6,
+            "spec": "tests/cart.spec.ts",
+            "titles": [
+              "renders a small card",
+              "renders a large card"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "refused spec files": {
+    "status": 0,
+    "stdout": "extract suite (playwright): 4 facts, 0 titles, 1 spec file unresolved -> out/facts/suite.json\n",
+    "stderr": "flowtrace: titles suite: 1 spec file resolved no title, first tests/cart.spec.ts: the listing reports 1 declaration sites, the source declares 2\n",
+    "facts": {
+      "suite.json": {
+        "repo": "suite",
+        "kind": "playwright",
+        "generatedFrom": "flowtrace 0.5.1",
+        "generatedAt": "2026-01-01T00:00:00.000Z",
+        "titles": {
+          "status": "ok",
+          "facts": 0,
+          "refused": 1
+        },
+        "facts": [
+          {
+            "type": "pw_test",
+            "file": "tests/cart.spec.ts",
+            "line": 3,
+            "spec": "tests/cart.spec.ts",
+            "test": "opens the cart",
+            "skipped": false,
+            "eligibility": "eligible",
+            "guards": []
+          },
+          {
+            "type": "pw_backend",
+            "file": "tests/cart.spec.ts",
+            "line": 3,
+            "spec": "tests/cart.spec.ts",
+            "test": "opens the cart",
+            "skipped": false,
+            "backend": "real",
+            "sites": []
+          },
+          {
+            "type": "pw_test",
+            "file": "tests/cart.spec.ts",
+            "line": 6,
+            "spec": "tests/cart.spec.ts",
+            "test": "renders a ${size} card",
+            "skipped": false,
+            "eligibility": "eligible",
+            "guards": []
+          },
+          {
+            "type": "pw_backend",
+            "file": "tests/cart.spec.ts",
+            "line": 6,
+            "spec": "tests/cart.spec.ts",
+            "test": "renders a ${size} card",
+            "skipped": false,
+            "backend": "real",
+            "sites": []
+          }
+        ]
+      }
+    }
+  },
+  "missing package": {
+    "status": 0,
+    "stdout": "extract suite (playwright): 4 facts, titles unavailable -> out/facts/suite.json\n",
+    "stderr": "flowtrace: titles suite: @playwright/test not resolvable from the repository root\n",
+    "facts": {
+      "suite.json": {
+        "repo": "suite",
+        "kind": "playwright",
+        "generatedFrom": "flowtrace 0.5.1",
+        "generatedAt": "2026-01-01T00:00:00.000Z",
+        "titles": {
+          "status": "failed",
+          "reason": "@playwright/test not resolvable from the repository root"
+        },
+        "facts": [
+          {
+            "type": "pw_test",
+            "file": "tests/cart.spec.ts",
+            "line": 3,
+            "spec": "tests/cart.spec.ts",
+            "test": "opens the cart",
+            "skipped": false,
+            "eligibility": "eligible",
+            "guards": []
+          },
+          {
+            "type": "pw_backend",
+            "file": "tests/cart.spec.ts",
+            "line": 3,
+            "spec": "tests/cart.spec.ts",
+            "test": "opens the cart",
+            "skipped": false,
+            "backend": "real",
+            "sites": []
+          },
+          {
+            "type": "pw_test",
+            "file": "tests/cart.spec.ts",
+            "line": 6,
+            "spec": "tests/cart.spec.ts",
+            "test": "renders a ${size} card",
+            "skipped": false,
+            "eligibility": "eligible",
+            "guards": []
+          },
+          {
+            "type": "pw_backend",
+            "file": "tests/cart.spec.ts",
+            "line": 6,
+            "spec": "tests/cart.spec.ts",
+            "test": "renders a ${size} card",
+            "skipped": false,
+            "backend": "real",
+            "sites": []
+          }
+        ]
+      }
+    }
+  },
+  "non-zero exit": {
+    "status": 0,
+    "stdout": "extract suite (playwright): 4 facts, titles unavailable -> out/facts/suite.json\n",
+    "stderr": "flowtrace: titles suite: list mode exited 3: Error: no tests found in the configured project\n",
+    "facts": {
+      "suite.json": {
+        "repo": "suite",
+        "kind": "playwright",
+        "generatedFrom": "flowtrace 0.5.1",
+        "generatedAt": "2026-01-01T00:00:00.000Z",
+        "titles": {
+          "status": "failed",
+          "reason": "list mode exited 3: Error: no tests found in the configured project"
+        },
+        "facts": [
+          {
+            "type": "pw_test",
+            "file": "tests/cart.spec.ts",
+            "line": 3,
+            "spec": "tests/cart.spec.ts",
+            "test": "opens the cart",
+            "skipped": false,
+            "eligibility": "eligible",
+            "guards": []
+          },
+          {
+            "type": "pw_backend",
+            "file": "tests/cart.spec.ts",
+            "line": 3,
+            "spec": "tests/cart.spec.ts",
+            "test": "opens the cart",
+            "skipped": false,
+            "backend": "real",
+            "sites": []
+          },
+          {
+            "type": "pw_test",
+            "file": "tests/cart.spec.ts",
+            "line": 6,
+            "spec": "tests/cart.spec.ts",
+            "test": "renders a ${size} card",
+            "skipped": false,
+            "eligibility": "eligible",
+            "guards": []
+          },
+          {
+            "type": "pw_backend",
+            "file": "tests/cart.spec.ts",
+            "line": 6,
+            "spec": "tests/cart.spec.ts",
+            "test": "renders a ${size} card",
+            "skipped": false,
+            "backend": "real",
+            "sites": []
+          }
+        ]
+      }
+    }
+  },
+  "output that does not parse": {
+    "status": 0,
+    "stdout": "extract suite (playwright): 4 facts, titles unavailable -> out/facts/suite.json\n",
+    "stderr": "flowtrace: titles suite: list mode output is not the JSON reporter shape\n",
+    "facts": {
+      "suite.json": {
+        "repo": "suite",
+        "kind": "playwright",
+        "generatedFrom": "flowtrace 0.5.1",
+        "generatedAt": "2026-01-01T00:00:00.000Z",
+        "titles": {
+          "status": "failed",
+          "reason": "list mode output is not the JSON reporter shape"
+        },
+        "facts": [
+          {
+            "type": "pw_test",
+            "file": "tests/cart.spec.ts",
+            "line": 3,
+            "spec": "tests/cart.spec.ts",
+            "test": "opens the cart",
+            "skipped": false,
+            "eligibility": "eligible",
+            "guards": []
+          },
+          {
+            "type": "pw_backend",
+            "file": "tests/cart.spec.ts",
+            "line": 3,
+            "spec": "tests/cart.spec.ts",
+            "test": "opens the cart",
+            "skipped": false,
+            "backend": "real",
+            "sites": []
+          },
+          {
+            "type": "pw_test",
+            "file": "tests/cart.spec.ts",
+            "line": 6,
+            "spec": "tests/cart.spec.ts",
+            "test": "renders a ${size} card",
+            "skipped": false,
+            "eligibility": "eligible",
+            "guards": []
+          },
+          {
+            "type": "pw_backend",
+            "file": "tests/cart.spec.ts",
+            "line": 6,
+            "spec": "tests/cart.spec.ts",
+            "test": "renders a ${size} card",
+            "skipped": false,
+            "backend": "real",
+            "sites": []
+          }
+        ]
+      }
+    }
+  }
+}

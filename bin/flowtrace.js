@@ -11,9 +11,8 @@ import { fileURLToPath } from 'node:url';
 import { loadConfig } from '../lib/config.js';
 import { routeSlugFor, writeKeyedPage } from '../lib/slug.js';
 import {
-  externalLocations, fact, factState, factsDigest, factsHeader, loadFactsProvider, mergeFacts, producerSummary, staleFactsWarnings, validateFacts,
+  externalLocations, fact, factState, factsHeader, producerSummary, staleFactsWarnings, validateFacts,
 } from '../lib/facts.js';
-import { createObservation, planScopes } from '../lib/git-state.js';
 import {
   countWalks, frontierLines, noticeLine, requireCompleteFailures, requireCompleteLines, statusLines, walkFails, walkMark,
   walkMarkText,
@@ -58,7 +57,7 @@ import * as backendExtractor from '../lib/extract/backend.js';
 import * as emailTemplatesExtractor from '../lib/extract/email-templates.js';
 import * as mobileExtractor from '../lib/extract/mobile.js';
 import * as playwrightExtractor from '../lib/extract/playwright.js';
-import * as pwTitlesModule from '../lib/extract/pw-titles.js';
+import * as extractRunModule from '../lib/extract/run.js';
 import * as webExtractor from '../lib/extract/web.js';
 import { CONTROL_EVIDENCE_VERSION } from '../lib/control-evidence.js';
 
@@ -1651,113 +1650,15 @@ async function runExtract(config, repoFilter) {
   if (repos.length === 0) {
     throw new Error(`no repo with id "${repoFilter}" in ${display(config.file)}`);
   }
-  const factsDir = joinPath(config.out, 'facts');
-  mkdirSync(factsDir, { recursive: true });
-  const observation = createObservation();
-  planScopes(observation, repos);
-  for (const repo of repos) {
-    const extract = loadExtractor(repo);
-    let facts = await extract(repo.root, {
-      exclude: repo.exclude,
-      featureRoots: repo.featureRoots,
-      cypress: repo.cypress,
-      srcSubpath: repo.srcSubpath,
-      cypressSubpath: repo.cypressSubpath,
-      httpClients: repo.httpClients,
-      caseIdCalls: config.caseId ? config.caseId.calls : [],
-      testEnvironment: config.testEnvironment || null,
-      backendCalls: config.backend,
-      email: config.email,
-      templates: repo.templates,
-      workerPatterns: config.workerPatterns,
-      entryPoints: config.entryPoints,
-    });
-    let count;
-    try {
-      count = validateFacts(facts);
-    } catch (error) {
-      throw new Error(`repo "${repo.id}": ${error.message}`);
-    }
-    // A route kept with an argument the extractor could not read matches no request, so its
-    // site is said once here rather than discovered later as a route nothing reaches.
-    const unresolved = new Set();
-    for (const item of facts) {
-      if (item.type !== 'route' || !item.unresolvedArgument) continue;
-      const site = `${item.file}:${item.unresolvedArgument.line}: unresolved route argument ${item.unresolvedArgument.text}`;
-      if (unresolved.has(site)) continue;
-      unresolved.add(site);
-      warn(`flowtrace: extract ${repo.id}: ${site}`);
-    }
-    // Title enrichment is opt-in per playwright repository and never fatal: a collector
-    // that cannot run leaves the facts as they are, says why on stderr, and records the
-    // reason in the header so a `raw` title can be explained later.
-    let titles = null;
-    let titleNote = '';
-    if (repo.titles) {
-      const collected = pwTitlesModule.collectTitles(repo.root, { preloadDir: config.out });
-      if (collected.status === 'ok') {
-        // A spec file the join cannot prove resolves nothing rather than a shifted set, so
-        // the count of refused files is carried too: without it a suite whose listing no
-        // longer lines up with its source reads exactly like a suite with no titles.
-        const refusals = [];
-        const extra = pwTitlesModule.titleFacts(facts, collected.titlesByLine, refusals, config.caseId ? config.caseId.calls : [], { root: repo.root });
-        facts.push(...extra);
-        titles = { status: 'ok', facts: extra.length, refused: refusals.length };
-        titleNote = `, ${plural(extra.length, 'title')}`;
-        if (refusals.length > 0) {
-          warn(`flowtrace: titles ${repo.id}: ${plural(refusals.length, 'spec file')} resolved no title, first ${refusals[0].spec}: ${refusals[0].reason}`);
-          titleNote += `, ${plural(refusals.length, 'spec file')} unresolved`;
-        }
-      } else {
-        warn(`flowtrace: titles ${repo.id}: ${collected.reason}`);
-        titles = { status: 'failed', reason: collected.reason };
-        titleNote = ', titles unavailable';
-      }
-    }
-    // An external provider is opt-in per repository and, unlike the title collector,
-    // fatal when it fails: a fact set silently missing what was configured would be a
-    // number nobody could point at a fact for. Every fact it supplies is stamped with its
-    // provenance; the extractor's own carry none, which is how a reader tells them apart.
-    let provider = null;
-    let countNote = plural(count, 'fact');
-    if (repo.factsProvider) {
-      let loaded;
-      try {
-        loaded = loadFactsProvider(repo, repo.factsProvider);
-      } catch (error) {
-        throw new Error(`repo "${repo.id}": ${error.message}`);
-      }
-      const { merge } = repo.factsProvider;
-      const providerDigest = factsDigest(loaded.facts);
-      const merged = mergeFacts(facts, loaded.facts, { mode: merge, producer: loaded.producer, version: loaded.version });
-      facts = merged.facts;
-      provider = {
-        producer: loaded.producer,
-        version: loaded.version,
-        source: loaded.source,
-        merge,
-        supplied: merged.supplied,
-        kept: merged.kept,
-        replaced: merged.replaced,
-        comparison: merged.comparison,
-        digest: providerDigest,
-      };
-      countNote =
-        merge === 'regex-only-with-diff'
-          ? `${plural(facts.length, 'fact')} (${loaded.producer} compared, ${merge})`
-          : `${plural(facts.length, 'fact')} (${count - merged.replaced} extracted, ${merged.kept} from ${loaded.producer}, ${merge})`;
-    }
-    const target = joinPath(factsDir, `${repo.id}.json`);
-    writeJson(
-      target,
-      factsHeader({
-        repo: repo.id, kind: repo.kind, root: repo.root, generatedFrom: `flowtrace ${version()}`, facts, titles, provider,
-        controlEvidence: CONTROL_EVIDENCE_KINDS.has(repo.kind) ? CONTROL_EVIDENCE_VERSION : undefined,
-        entry: repo, observation,
-      }),
-    );
-    log(`extract ${repo.id} (${repo.kind}): ${countNote}${titleNote} -> ${display(target)}`);
-  }
+  await extractRunModule.runExtraction(config, repos, {
+    loadExtractor,
+    log,
+    warn,
+    display,
+    writeJson,
+    generatedFrom: `flowtrace ${version()}`,
+    controlEvidence: (repo) => (CONTROL_EVIDENCE_KINDS.has(repo.kind) ? CONTROL_EVIDENCE_VERSION : undefined),
+  });
 }
 
 function loadFactSets(config) {
