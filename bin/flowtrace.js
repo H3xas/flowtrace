@@ -46,6 +46,7 @@ import * as runtimeCoverModule from '../lib/runtime-cover.js';
 import * as scaffoldModule from '../lib/scaffold.js';
 import * as scopeModule from '../lib/scope.js';
 import * as scoutModule from '../lib/scout.js';
+import * as scoutCacheModule from '../lib/scout-cache.js';
 import * as skeletonModule from '../lib/skeleton.js';
 import * as spanModule from '../lib/span.js';
 import * as splitModule from '../lib/split.js';
@@ -1524,7 +1525,21 @@ function readBaseline(target) {
  * the repository HEAD, so a baseline is never authored from a snapshot that could not be
  * trusted for a compare.
  */
-/** The scout wrapper for this invocation, with the configured concurrency limit. */
+// One answer cache for each out directory and binary of this invocation, written once after the verb.
+const scoutStores = new Map();
+
+function scoutStoreFor(config) {
+  const bin = config.scout ? config.scout.bin : undefined;
+  const key = JSON.stringify([resolve(config.out || 'out'), bin ?? null]);
+  if (!scoutStores.has(key)) scoutStores.set(key, scoutCacheModule.createScoutCache({ outDir: config.out, bin }));
+  return scoutStores.get(key);
+}
+
+function persistScoutStores() {
+  for (const store of scoutStores.values()) store.persist();
+}
+
+/** The scout wrapper for this invocation, with the configured concurrency limit and answer cache. */
 function createScoutFor(config, extras = {}) {
   const { createScout } = scoutModule;
   return createScout({
@@ -1532,6 +1547,7 @@ function createScoutFor(config, extras = {}) {
     concurrency: config.scout ? config.scout.concurrency : undefined,
     outDir: config.out,
     repos: config.repos,
+    store: scoutStoreFor(config),
     ...extras,
   });
 }
@@ -3316,6 +3332,14 @@ async function runReadiness(config, options) {
 }
 
 async function main() {
+  try {
+    return await runCommand();
+  } finally {
+    persistScoutStores();
+  }
+}
+
+async function runCommand() {
   let options;
   try {
     options = parseArgs(process.argv.slice(2));

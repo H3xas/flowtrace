@@ -59,6 +59,43 @@ gives the serial order back without a release. Each value must be an integer of 
 a value that is not one fails the configuration load with one message that names the key or the
 variable, before any verb runs.
 
+## Answers kept between invocations
+
+The query verbs keep the answers of the index in `out/scout-cache/`, one file for each indexed
+root. A later verb on the same `out` directory reads a kept answer and starts no process for
+that lookup. The verb output does not change.
+
+The key of a kept answer has these parts:
+
+- the resolved repository root.
+- the argument list of the lookup.
+- the `generation` of the root's published index record, `<git common directory>/scout/index-state.json`.
+- the scout binary: its resolved path, its size and its modification time.
+- each `SCOUT_` variable in the environment except `SCOUT_REGISTRY` and `SCOUT_CONTENT_DB`, which flowtrace sets.
+
+A change of one part makes the lookup run again. The file holds a hash of the key, and no
+environment value.
+
+flowtrace keeps an answer only when all of these are true:
+
+- The process started, was not stopped by a signal or by the timeout, and did not write more than the output limit.
+- The exit status is one that its lookup kind reads as an answer: 0 for `refs --out`, 0 or 3 for `refs --json` and `impact`.
+- The reply is an answer, not a reply marked `unavailable`.
+- stderr has no line `index for <repo> changed while this query ran`.
+
+The index record is read at the first lookup of a root and again before the write. If the
+record is missing, does not parse, has another format or version, is an in-progress marker or
+names no generation, flowtrace keeps nothing for that root. If the generation changes during
+the invocation, flowtrace keeps nothing for that root. A root outside git has no record, so
+flowtrace keeps nothing for it.
+
+Each file is written once, after the verb, to a temporary file that is then renamed. When two
+invocations write at the same time, one complete file stays. A file that does not parse, or
+has another format version, reads as empty and is replaced at the next write. A write keeps
+only the answers of the current generation. A failed write is ignored.
+
+To clear the cache, remove `out/scout-cache/`.
+
 ## Isolation
 
 Every invocation runs with `SCOUT_REGISTRY` and `SCOUT_CONTENT_DB` forced to files under
