@@ -1,0 +1,118 @@
+{
+  "generatedAt": "2026-01-01T00:00:00.000Z",
+  "stamps": {
+    "clean": {
+      "admin.json": {
+        "repo": "admin",
+        "kind": "web",
+        "generatedFrom": "flowtrace 0.5.1",
+        "generatedAt": "2026-01-01T00:00:00.000Z",
+        "headSha": "ac367a564aac81c953b974cac14a599546ca0cf4",
+        "dirty": false,
+        "fileCount": 1,
+        "dirtyDigest": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "controlEvidence": 1
+      },
+      "shop.json": {
+        "repo": "shop",
+        "kind": "web",
+        "generatedFrom": "flowtrace 0.5.1",
+        "generatedAt": "2026-01-01T00:00:00.000Z",
+        "headSha": "ac367a564aac81c953b974cac14a599546ca0cf4",
+        "dirty": false,
+        "fileCount": 2,
+        "dirtyDigest": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "controlEvidence": 1
+      }
+    },
+    "dirty": {
+      "admin.json": {
+        "repo": "admin",
+        "kind": "web",
+        "generatedFrom": "flowtrace 0.5.1",
+        "generatedAt": "2026-01-01T00:00:00.000Z",
+        "headSha": "ac367a564aac81c953b974cac14a599546ca0cf4",
+        "dirty": true,
+        "fileCount": 1,
+        "dirtyDigest": "d0c9315f450642c28737cdf977111f04153dc87d",
+        "controlEvidence": 1
+      },
+      "shop.json": {
+        "repo": "shop",
+        "kind": "web",
+        "generatedFrom": "flowtrace 0.5.1",
+        "generatedAt": "2026-01-01T00:00:00.000Z",
+        "headSha": "ac367a564aac81c953b974cac14a599546ca0cf4",
+        "dirty": true,
+        "fileCount": 2,
+        "dirtyDigest": "d0c9315f450642c28737cdf977111f04153dc87d",
+        "controlEvidence": 1
+      }
+    },
+    "unborn": {
+      "admin.json": {
+        "repo": "admin",
+        "kind": "web",
+        "generatedFrom": "flowtrace 0.5.1",
+        "generatedAt": "2026-01-01T00:00:00.000Z",
+        "controlEvidence": 1
+      },
+      "shop.json": {
+        "repo": "shop",
+        "kind": "web",
+        "generatedFrom": "flowtrace 0.5.1",
+        "generatedAt": "2026-01-01T00:00:00.000Z",
+        "controlEvidence": 1
+      }
+    },
+    "not a repository": {
+      "admin.json": {
+        "repo": "admin",
+        "kind": "web",
+        "generatedFrom": "flowtrace 0.5.1",
+        "generatedAt": "2026-01-01T00:00:00.000Z",
+        "controlEvidence": 1
+      },
+      "shop.json": {
+        "repo": "shop",
+        "kind": "web",
+        "generatedFrom": "flowtrace 0.5.1",
+        "generatedAt": "2026-01-01T00:00:00.000Z",
+        "controlEvidence": 1
+      }
+    }
+  },
+  "identities": [
+    {
+      "repo": "admin",
+      "kind": "web",
+      "generatedFrom": "flowtrace 0.5.1",
+      "headSha": "ac367a564aac81c953b974cac14a599546ca0cf4",
+      "dirty": false,
+      "dirtyDigest": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+      "fileCount": 1,
+      "digest": "97d170e1550eee4afc0af065b78cda302a97674c",
+      "facts": []
+    },
+    {
+      "repo": "shop",
+      "kind": "web",
+      "generatedFrom": "flowtrace 0.5.1",
+      "headSha": "ac367a564aac81c953b974cac14a599546ca0cf4",
+      "dirty": false,
+      "dirtyDigest": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+      "fileCount": 2,
+      "digest": "04acf4bc555f35777d31183ce7805e3ec6a29744",
+      "facts": [
+        {
+          "type": "method_span",
+          "file": "src/app.ts",
+          "line": 1,
+          "endLine": 1,
+          "class": "App",
+          "method": "load"
+        }
+      ]
+    }
+  ]
+}

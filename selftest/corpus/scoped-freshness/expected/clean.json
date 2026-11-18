@@ -1,0 +1,851 @@
+{
+  "facts": {
+    "admin.json": {
+      "repo": "admin",
+      "kind": "web",
+      "generatedFrom": "flowtrace 0.5.1",
+      "generatedAt": "2026-01-01T00:00:00.000Z",
+      "headSha": "ac367a564aac81c953b974cac14a599546ca0cf4",
+      "dirty": false,
+      "fileCount": 1,
+      "dirtyDigest": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+      "controlEvidence": 1,
+      "facts": []
+    },
+    "shop.json": {
+      "repo": "shop",
+      "kind": "web",
+      "generatedFrom": "flowtrace 0.5.1",
+      "generatedAt": "2026-01-01T00:00:00.000Z",
+      "headSha": "ac367a564aac81c953b974cac14a599546ca0cf4",
+      "dirty": false,
+      "fileCount": 2,
+      "dirtyDigest": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+      "controlEvidence": 1,
+      "facts": [
+        {
+          "type": "method_span",
+          "file": "src/app.ts",
+          "line": 1,
+          "endLine": 1,
+          "class": "App",
+          "method": "load"
+        }
+      ]
+    }
+  },
+  "states": {
+    "clean": {
+      "runs": [
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"schemaVersion\": 1,\n  \"area\": \"area\",\n  \"freshness\": {\n    \"value\": \"matching\",\n    \"sets\": [\n      {\n        \"repo\": \"admin\",\n        \"freshness\": \"matching\"\n      },\n      {\n        \"repo\": \"shop\",\n        \"freshness\": \"matching\"\n      }\n    ]\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"repo\": null,\n      \"file\": null,\n      \"line\": null,\n      \"automation\": \"no\",\n      \"serverGate\": null\n    }\n  ]\n}\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "scope area: 1 route — freshness: matching\nGET shop/v1/items — unresolved — automation: no — server-gate: none\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "cover",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"area\": \"area\",\n  \"headline\": \"0/1 area routes with executing evidence · 0 skipped-only · 1 none · 0 seeds · 0 path · 0 disposition\",\n  \"totals\": {\n    \"routes\": 1,\n    \"observed\": 0,\n    \"skippedOnly\": 0,\n    \"none\": 1,\n    \"seeds\": 0,\n    \"seedsObserved\": 0,\n    \"seedsSkipped\": 0,\n    \"seedsNone\": 0,\n    \"seedsPath\": 0,\n    \"seedsDisposition\": 0,\n    \"untraced\": 1,\n    \"crowded\": 0,\n    \"parity\": {\n      \"cypressOnly\": 0,\n      \"playwrightOnly\": 0,\n      \"both\": 0,\n      \"neither\": 1,\n      \"opaqueStubs\": 0\n    }\n  },\n  \"realism\": {\n    \"executing\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    },\n    \"skipped\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    }\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"state\": \"none\",\n      \"ref\": \"GET shop/v1/items\",\n      \"file\": null,\n      \"line\": null,\n      \"evidence\": {\n        \"intercepts\": 0,\n        \"executing\": 0,\n        \"skipped\": 0,\n        \"specs\": [],\n        \"cypressSpecs\": [],\n        \"playwrightSpecs\": [],\n        \"match\": [],\n        \"tests\": []\n      },\n      \"parity\": {\n        \"cypress\": \"none\",\n        \"playwright\": \"none\"\n      },\n      \"realism\": {\n        \"executing\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"skipped\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"entries\": []\n      },\n      \"pageReach\": {\n        \"executing\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        },\n        \"skipped\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        }\n      },\n      \"levels\": {\n        \"route\": {\n          \"state\": \"none\",\n          \"observed\": false,\n          \"skippedOnly\": false,\n          \"match\": []\n        },\n        \"path\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an assertion on a response field only produced on that path, a follow-up read that observes the effect, or an assertion on a push effect\",\n          \"candidates\": []\n        },\n        \"disposition\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an asserted status or body that maps to exactly one error_return, validation or guard, or a toggle set and read with the toggled assertion\",\n          \"candidates\": []\n        }\n      },\n      \"seeds\": [],\n      \"always\": [],\n      \"seedsTruncated\": 0,\n      \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\"\n    }\n  ],\n  \"pages\": [],\n  \"emails\": {\n    \"entries\": [],\n    \"outsideArea\": 0\n  },\n  \"gaps\": [],\n  \"gapGroups\": [],\n  \"specs\": [],\n  \"notes\": {\n    \"evidence\": \"per route, never per seed — an intercept proves the request, not the path through it\",\n    \"readerLevels\": [\n      \"path\",\n      \"disposition\"\n    ],\n    \"priority\": {\n      \"key\": [\n        \"level ascending\",\n        \"branch weight descending\",\n        \"sink weight descending\",\n        \"route key\"\n      ],\n      \"branch\": {\n        \"error_return\": 3,\n        \"validation\": 3,\n        \"toggle\": 2,\n        \"guard\": 1\n      },\n      \"sink\": {\n        \"db\": 3,\n        \"message\": 2,\n        \"push\": 1,\n        \"http_out\": 1\n      },\n      \"lexicographic\": true\n    },\n    \"intercepts\": {\n      \"noPath\": 0,\n      \"unmatched\": 0,\n      \"unresolvedBase\": 0,\n      \"ambiguous\": 0\n    },\n    \"realism\": \"per named evidence entry: stubbed (a fulfilled stub, or a test with a mocked backend), backend (the request reaches the backend), blocked (an aborted request) or unknown; executing and skipped entries are counted apart\",\n    \"pageReach\": \"inferred potential reach, not named evidence: per route, the tests by backend class that visit a page whose page walk reaches the route; executing and skipped tests are counted apart\",\n    \"visits\": {\n      \"matched\": 0,\n      \"unmatched\": 0,\n      \"ambiguous\": 0,\n      \"unread\": 0\n    },\n    \"emails\": \"a link from an email read to a template and a sender is a static match, not proof of delivery\",\n    \"evidenceCap\": 5,\n    \"parity\": {\n      \"rule\": \"per route: an executing cypress_intercept vs an executing pw_stub of kind \\\"route\\\" (not opaque); the backend-API playwright harness (pw_request) counts toward neither side\",\n      \"opaqueStubs\": \"a pw_stub call with no URL literal at its call site — counted, never joined to a route\"\n    },\n    \"pages\": \"a web page is a screen, not an HTTP route — listed beside the routes it reaches, never inside the route index\"\n  }\n}\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "trace",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "[\n  {\n    \"key\": \"GET shop/v1/items\",\n    \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\",\n    \"reason\": \"no-declaration\"\n  }\n]\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "affected",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 3,
+          "stdout": "{\n  \"area\": \"area\",\n  \"universe\": {\n    \"source\": \"area\",\n    \"routes\": 1,\n    \"seeds\": 0\n  },\n  \"changed\": {\n    \"files\": [],\n    \"counts\": {\n      \"source\": 0,\n      \"spec\": 0,\n      \"harness\": 0,\n      \"config\": 0,\n      \"generated\": 0,\n      \"excluded\": 0,\n      \"unmapped\": 0\n    }\n  },\n  \"routes\": [],\n  \"seeds\": {\n    \"affected\": 0,\n    \"universe\": 0\n  },\n  \"specs\": [],\n  \"changedSpecs\": [],\n  \"uncovered\": [],\n  \"suites\": [],\n  \"reasons\": [],\n  \"fallbacks\": [],\n  \"fullSuite\": [],\n  \"widened\": [],\n  \"widenDropped\": [],\n  \"braked\": [],\n  \"stale\": [],\n  \"exit\": 3\n}\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "check",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 4,
+          "stdout": "{\n  \"area\": \"area\",\n  \"mode\": \"compare\",\n  \"exit\": 4,\n  \"stale\": [\n    \"flowtrace: no baseline for area — run flowtrace check --area area --write-baseline first\"\n  ],\n  \"regressions\": [],\n  \"dropped\": [],\n  \"totals\": {\n    \"routes\": 1,\n    \"observed\": 0,\n    \"skippedOnly\": 0,\n    \"none\": 1,\n    \"seeds\": 0,\n    \"seedsObserved\": 0,\n    \"seedsSkipped\": 0,\n    \"seedsNone\": 0,\n    \"seedsPath\": 0,\n    \"seedsDisposition\": 0,\n    \"untraced\": 1,\n    \"crowded\": 0,\n    \"parity\": {\n      \"cypressOnly\": 0,\n      \"playwrightOnly\": 0,\n      \"both\": 0,\n      \"neither\": 1,\n      \"opaqueStubs\": 0\n    }\n  }\n}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    "outside every scope": {
+      "runs": [
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"schemaVersion\": 1,\n  \"area\": \"area\",\n  \"freshness\": {\n    \"value\": \"mismatched\",\n    \"sets\": [\n      {\n        \"repo\": \"admin\",\n        \"freshness\": \"worktree-stale\"\n      },\n      {\n        \"repo\": \"shop\",\n        \"freshness\": \"worktree-stale\"\n      }\n    ]\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"repo\": null,\n      \"file\": null,\n      \"line\": null,\n      \"automation\": \"no\",\n      \"serverGate\": null\n    }\n  ]\n}\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "scope area: 1 route — freshness: mismatched\nGET shop/v1/items — unresolved — automation: no — server-gate: none\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "cover",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"area\": \"area\",\n  \"headline\": \"0/1 area routes with executing evidence · 0 skipped-only · 1 none · 0 seeds · 0 path · 0 disposition\",\n  \"totals\": {\n    \"routes\": 1,\n    \"observed\": 0,\n    \"skippedOnly\": 0,\n    \"none\": 1,\n    \"seeds\": 0,\n    \"seedsObserved\": 0,\n    \"seedsSkipped\": 0,\n    \"seedsNone\": 0,\n    \"seedsPath\": 0,\n    \"seedsDisposition\": 0,\n    \"untraced\": 1,\n    \"crowded\": 0,\n    \"parity\": {\n      \"cypressOnly\": 0,\n      \"playwrightOnly\": 0,\n      \"both\": 0,\n      \"neither\": 1,\n      \"opaqueStubs\": 0\n    }\n  },\n  \"realism\": {\n    \"executing\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    },\n    \"skipped\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    }\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"state\": \"none\",\n      \"ref\": \"GET shop/v1/items\",\n      \"file\": null,\n      \"line\": null,\n      \"evidence\": {\n        \"intercepts\": 0,\n        \"executing\": 0,\n        \"skipped\": 0,\n        \"specs\": [],\n        \"cypressSpecs\": [],\n        \"playwrightSpecs\": [],\n        \"match\": [],\n        \"tests\": []\n      },\n      \"parity\": {\n        \"cypress\": \"none\",\n        \"playwright\": \"none\"\n      },\n      \"realism\": {\n        \"executing\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"skipped\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"entries\": []\n      },\n      \"pageReach\": {\n        \"executing\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        },\n        \"skipped\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        }\n      },\n      \"levels\": {\n        \"route\": {\n          \"state\": \"none\",\n          \"observed\": false,\n          \"skippedOnly\": false,\n          \"match\": []\n        },\n        \"path\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an assertion on a response field only produced on that path, a follow-up read that observes the effect, or an assertion on a push effect\",\n          \"candidates\": []\n        },\n        \"disposition\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an asserted status or body that maps to exactly one error_return, validation or guard, or a toggle set and read with the toggled assertion\",\n          \"candidates\": []\n        }\n      },\n      \"seeds\": [],\n      \"always\": [],\n      \"seedsTruncated\": 0,\n      \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\"\n    }\n  ],\n  \"pages\": [],\n  \"emails\": {\n    \"entries\": [],\n    \"outsideArea\": 0\n  },\n  \"gaps\": [],\n  \"gapGroups\": [],\n  \"specs\": [],\n  \"notes\": {\n    \"evidence\": \"per route, never per seed — an intercept proves the request, not the path through it\",\n    \"readerLevels\": [\n      \"path\",\n      \"disposition\"\n    ],\n    \"priority\": {\n      \"key\": [\n        \"level ascending\",\n        \"branch weight descending\",\n        \"sink weight descending\",\n        \"route key\"\n      ],\n      \"branch\": {\n        \"error_return\": 3,\n        \"validation\": 3,\n        \"toggle\": 2,\n        \"guard\": 1\n      },\n      \"sink\": {\n        \"db\": 3,\n        \"message\": 2,\n        \"push\": 1,\n        \"http_out\": 1\n      },\n      \"lexicographic\": true\n    },\n    \"intercepts\": {\n      \"noPath\": 0,\n      \"unmatched\": 0,\n      \"unresolvedBase\": 0,\n      \"ambiguous\": 0\n    },\n    \"realism\": \"per named evidence entry: stubbed (a fulfilled stub, or a test with a mocked backend), backend (the request reaches the backend), blocked (an aborted request) or unknown; executing and skipped entries are counted apart\",\n    \"pageReach\": \"inferred potential reach, not named evidence: per route, the tests by backend class that visit a page whose page walk reaches the route; executing and skipped tests are counted apart\",\n    \"visits\": {\n      \"matched\": 0,\n      \"unmatched\": 0,\n      \"ambiguous\": 0,\n      \"unread\": 0\n    },\n    \"emails\": \"a link from an email read to a template and a sender is a static match, not proof of delivery\",\n    \"evidenceCap\": 5,\n    \"parity\": {\n      \"rule\": \"per route: an executing cypress_intercept vs an executing pw_stub of kind \\\"route\\\" (not opaque); the backend-API playwright harness (pw_request) counts toward neither side\",\n      \"opaqueStubs\": \"a pw_stub call with no URL literal at its call site — counted, never joined to a route\"\n    },\n    \"pages\": \"a web page is a screen, not an HTTP route — listed beside the routes it reaches, never inside the route index\"\n  }\n}\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "trace",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "[\n  {\n    \"key\": \"GET shop/v1/items\",\n    \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\",\n    \"reason\": \"no-declaration\"\n  }\n]\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "affected",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 4,
+          "stdout": "{\n  \"area\": \"area\",\n  \"universe\": {\n    \"source\": \"area\",\n    \"routes\": 1,\n    \"seeds\": 0\n  },\n  \"changed\": {\n    \"files\": [\n      {\n        \"repo\": null,\n        \"path\": \"notes/readme.md\",\n        \"kind\": \"unmapped\"\n      }\n    ],\n    \"counts\": {\n      \"source\": 0,\n      \"spec\": 0,\n      \"harness\": 0,\n      \"config\": 0,\n      \"generated\": 0,\n      \"excluded\": 0,\n      \"unmapped\": 1\n    }\n  },\n  \"routes\": [],\n  \"seeds\": {\n    \"affected\": 0,\n    \"universe\": 0\n  },\n  \"specs\": [],\n  \"changedSpecs\": [],\n  \"uncovered\": [],\n  \"suites\": [],\n  \"reasons\": [],\n  \"fallbacks\": [\n    {\n      \"rung\": \"config-only\",\n      \"scope\": \"shop\",\n      \"action\": \"full-suite\",\n      \"reason\": \"configuration, infrastructure or generated files only — no production source to walk\"\n    }\n  ],\n  \"fullSuite\": [\n    \"shop\"\n  ],\n  \"widened\": [],\n  \"widenDropped\": [],\n  \"braked\": [],\n  \"stale\": [\n    {\n      \"message\": \"flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\",\n      \"kind\": \"worktree\"\n    },\n    {\n      \"message\": \"flowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\",\n      \"kind\": \"worktree\"\n    }\n  ],\n  \"exit\": 4\n}\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "check",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 4,
+          "stdout": "{\n  \"area\": \"area\",\n  \"mode\": \"compare\",\n  \"exit\": 4,\n  \"stale\": [\n    \"flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\",\n    \"flowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\"\n  ],\n  \"regressions\": [],\n  \"dropped\": []\n}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    "inside a root": {
+      "runs": [
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"schemaVersion\": 1,\n  \"area\": \"area\",\n  \"freshness\": {\n    \"value\": \"mismatched\",\n    \"sets\": [\n      {\n        \"repo\": \"admin\",\n        \"freshness\": \"worktree-stale\"\n      },\n      {\n        \"repo\": \"shop\",\n        \"freshness\": \"worktree-stale\"\n      }\n    ]\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"repo\": null,\n      \"file\": null,\n      \"line\": null,\n      \"automation\": \"no\",\n      \"serverGate\": null\n    }\n  ]\n}\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "scope area: 1 route — freshness: mismatched\nGET shop/v1/items — unresolved — automation: no — server-gate: none\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "cover",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"area\": \"area\",\n  \"headline\": \"0/1 area routes with executing evidence · 0 skipped-only · 1 none · 0 seeds · 0 path · 0 disposition\",\n  \"totals\": {\n    \"routes\": 1,\n    \"observed\": 0,\n    \"skippedOnly\": 0,\n    \"none\": 1,\n    \"seeds\": 0,\n    \"seedsObserved\": 0,\n    \"seedsSkipped\": 0,\n    \"seedsNone\": 0,\n    \"seedsPath\": 0,\n    \"seedsDisposition\": 0,\n    \"untraced\": 1,\n    \"crowded\": 0,\n    \"parity\": {\n      \"cypressOnly\": 0,\n      \"playwrightOnly\": 0,\n      \"both\": 0,\n      \"neither\": 1,\n      \"opaqueStubs\": 0\n    }\n  },\n  \"realism\": {\n    \"executing\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    },\n    \"skipped\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    }\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"state\": \"none\",\n      \"ref\": \"GET shop/v1/items\",\n      \"file\": null,\n      \"line\": null,\n      \"evidence\": {\n        \"intercepts\": 0,\n        \"executing\": 0,\n        \"skipped\": 0,\n        \"specs\": [],\n        \"cypressSpecs\": [],\n        \"playwrightSpecs\": [],\n        \"match\": [],\n        \"tests\": []\n      },\n      \"parity\": {\n        \"cypress\": \"none\",\n        \"playwright\": \"none\"\n      },\n      \"realism\": {\n        \"executing\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"skipped\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"entries\": []\n      },\n      \"pageReach\": {\n        \"executing\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        },\n        \"skipped\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        }\n      },\n      \"levels\": {\n        \"route\": {\n          \"state\": \"none\",\n          \"observed\": false,\n          \"skippedOnly\": false,\n          \"match\": []\n        },\n        \"path\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an assertion on a response field only produced on that path, a follow-up read that observes the effect, or an assertion on a push effect\",\n          \"candidates\": []\n        },\n        \"disposition\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an asserted status or body that maps to exactly one error_return, validation or guard, or a toggle set and read with the toggled assertion\",\n          \"candidates\": []\n        }\n      },\n      \"seeds\": [],\n      \"always\": [],\n      \"seedsTruncated\": 0,\n      \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\"\n    }\n  ],\n  \"pages\": [],\n  \"emails\": {\n    \"entries\": [],\n    \"outsideArea\": 0\n  },\n  \"gaps\": [],\n  \"gapGroups\": [],\n  \"specs\": [],\n  \"notes\": {\n    \"evidence\": \"per route, never per seed — an intercept proves the request, not the path through it\",\n    \"readerLevels\": [\n      \"path\",\n      \"disposition\"\n    ],\n    \"priority\": {\n      \"key\": [\n        \"level ascending\",\n        \"branch weight descending\",\n        \"sink weight descending\",\n        \"route key\"\n      ],\n      \"branch\": {\n        \"error_return\": 3,\n        \"validation\": 3,\n        \"toggle\": 2,\n        \"guard\": 1\n      },\n      \"sink\": {\n        \"db\": 3,\n        \"message\": 2,\n        \"push\": 1,\n        \"http_out\": 1\n      },\n      \"lexicographic\": true\n    },\n    \"intercepts\": {\n      \"noPath\": 0,\n      \"unmatched\": 0,\n      \"unresolvedBase\": 0,\n      \"ambiguous\": 0\n    },\n    \"realism\": \"per named evidence entry: stubbed (a fulfilled stub, or a test with a mocked backend), backend (the request reaches the backend), blocked (an aborted request) or unknown; executing and skipped entries are counted apart\",\n    \"pageReach\": \"inferred potential reach, not named evidence: per route, the tests by backend class that visit a page whose page walk reaches the route; executing and skipped tests are counted apart\",\n    \"visits\": {\n      \"matched\": 0,\n      \"unmatched\": 0,\n      \"ambiguous\": 0,\n      \"unread\": 0\n    },\n    \"emails\": \"a link from an email read to a template and a sender is a static match, not proof of delivery\",\n    \"evidenceCap\": 5,\n    \"parity\": {\n      \"rule\": \"per route: an executing cypress_intercept vs an executing pw_stub of kind \\\"route\\\" (not opaque); the backend-API playwright harness (pw_request) counts toward neither side\",\n      \"opaqueStubs\": \"a pw_stub call with no URL literal at its call site — counted, never joined to a route\"\n    },\n    \"pages\": \"a web page is a screen, not an HTTP route — listed beside the routes it reaches, never inside the route index\"\n  }\n}\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "trace",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "[\n  {\n    \"key\": \"GET shop/v1/items\",\n    \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\",\n    \"reason\": \"no-declaration\"\n  }\n]\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "affected",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 3,
+          "stdout": "{\n  \"area\": \"area\",\n  \"universe\": {\n    \"source\": \"area\",\n    \"routes\": 1,\n    \"seeds\": 0\n  },\n  \"changed\": {\n    \"files\": [\n      {\n        \"repo\": \"shop\",\n        \"path\": \"src/app.ts\",\n        \"kind\": \"source\"\n      }\n    ],\n    \"counts\": {\n      \"source\": 1,\n      \"spec\": 0,\n      \"harness\": 0,\n      \"config\": 0,\n      \"generated\": 0,\n      \"excluded\": 0,\n      \"unmapped\": 0\n    }\n  },\n  \"routes\": [],\n  \"seeds\": {\n    \"affected\": 0,\n    \"universe\": 0\n  },\n  \"specs\": [],\n  \"changedSpecs\": [],\n  \"uncovered\": [],\n  \"suites\": [],\n  \"reasons\": [],\n  \"fallbacks\": [],\n  \"fullSuite\": [],\n  \"widened\": [],\n  \"widenDropped\": [],\n  \"braked\": [],\n  \"stale\": [\n    {\n      \"message\": \"flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\",\n      \"kind\": \"worktree\"\n    },\n    {\n      \"message\": \"flowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\",\n      \"kind\": \"worktree\"\n    }\n  ],\n  \"exit\": 3\n}\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "check",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 4,
+          "stdout": "{\n  \"area\": \"area\",\n  \"mode\": \"compare\",\n  \"exit\": 4,\n  \"stale\": [\n    \"flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\",\n    \"flowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\"\n  ],\n  \"regressions\": [],\n  \"dropped\": []\n}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    "folder outside the root": {
+      "runs": [
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"schemaVersion\": 1,\n  \"area\": \"area\",\n  \"freshness\": {\n    \"value\": \"mismatched\",\n    \"sets\": [\n      {\n        \"repo\": \"admin\",\n        \"freshness\": \"worktree-stale\"\n      },\n      {\n        \"repo\": \"shop\",\n        \"freshness\": \"worktree-stale\"\n      }\n    ]\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"repo\": null,\n      \"file\": null,\n      \"line\": null,\n      \"automation\": \"no\",\n      \"serverGate\": null\n    }\n  ]\n}\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "scope area: 1 route — freshness: mismatched\nGET shop/v1/items — unresolved — automation: no — server-gate: none\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "cover",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"area\": \"area\",\n  \"headline\": \"0/1 area routes with executing evidence · 0 skipped-only · 1 none · 0 seeds · 0 path · 0 disposition\",\n  \"totals\": {\n    \"routes\": 1,\n    \"observed\": 0,\n    \"skippedOnly\": 0,\n    \"none\": 1,\n    \"seeds\": 0,\n    \"seedsObserved\": 0,\n    \"seedsSkipped\": 0,\n    \"seedsNone\": 0,\n    \"seedsPath\": 0,\n    \"seedsDisposition\": 0,\n    \"untraced\": 1,\n    \"crowded\": 0,\n    \"parity\": {\n      \"cypressOnly\": 0,\n      \"playwrightOnly\": 0,\n      \"both\": 0,\n      \"neither\": 1,\n      \"opaqueStubs\": 0\n    }\n  },\n  \"realism\": {\n    \"executing\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    },\n    \"skipped\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    }\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"state\": \"none\",\n      \"ref\": \"GET shop/v1/items\",\n      \"file\": null,\n      \"line\": null,\n      \"evidence\": {\n        \"intercepts\": 0,\n        \"executing\": 0,\n        \"skipped\": 0,\n        \"specs\": [],\n        \"cypressSpecs\": [],\n        \"playwrightSpecs\": [],\n        \"match\": [],\n        \"tests\": []\n      },\n      \"parity\": {\n        \"cypress\": \"none\",\n        \"playwright\": \"none\"\n      },\n      \"realism\": {\n        \"executing\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"skipped\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"entries\": []\n      },\n      \"pageReach\": {\n        \"executing\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        },\n        \"skipped\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        }\n      },\n      \"levels\": {\n        \"route\": {\n          \"state\": \"none\",\n          \"observed\": false,\n          \"skippedOnly\": false,\n          \"match\": []\n        },\n        \"path\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an assertion on a response field only produced on that path, a follow-up read that observes the effect, or an assertion on a push effect\",\n          \"candidates\": []\n        },\n        \"disposition\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an asserted status or body that maps to exactly one error_return, validation or guard, or a toggle set and read with the toggled assertion\",\n          \"candidates\": []\n        }\n      },\n      \"seeds\": [],\n      \"always\": [],\n      \"seedsTruncated\": 0,\n      \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\"\n    }\n  ],\n  \"pages\": [],\n  \"emails\": {\n    \"entries\": [],\n    \"outsideArea\": 0\n  },\n  \"gaps\": [],\n  \"gapGroups\": [],\n  \"specs\": [],\n  \"notes\": {\n    \"evidence\": \"per route, never per seed — an intercept proves the request, not the path through it\",\n    \"readerLevels\": [\n      \"path\",\n      \"disposition\"\n    ],\n    \"priority\": {\n      \"key\": [\n        \"level ascending\",\n        \"branch weight descending\",\n        \"sink weight descending\",\n        \"route key\"\n      ],\n      \"branch\": {\n        \"error_return\": 3,\n        \"validation\": 3,\n        \"toggle\": 2,\n        \"guard\": 1\n      },\n      \"sink\": {\n        \"db\": 3,\n        \"message\": 2,\n        \"push\": 1,\n        \"http_out\": 1\n      },\n      \"lexicographic\": true\n    },\n    \"intercepts\": {\n      \"noPath\": 0,\n      \"unmatched\": 0,\n      \"unresolvedBase\": 0,\n      \"ambiguous\": 0\n    },\n    \"realism\": \"per named evidence entry: stubbed (a fulfilled stub, or a test with a mocked backend), backend (the request reaches the backend), blocked (an aborted request) or unknown; executing and skipped entries are counted apart\",\n    \"pageReach\": \"inferred potential reach, not named evidence: per route, the tests by backend class that visit a page whose page walk reaches the route; executing and skipped tests are counted apart\",\n    \"visits\": {\n      \"matched\": 0,\n      \"unmatched\": 0,\n      \"ambiguous\": 0,\n      \"unread\": 0\n    },\n    \"emails\": \"a link from an email read to a template and a sender is a static match, not proof of delivery\",\n    \"evidenceCap\": 5,\n    \"parity\": {\n      \"rule\": \"per route: an executing cypress_intercept vs an executing pw_stub of kind \\\"route\\\" (not opaque); the backend-API playwright harness (pw_request) counts toward neither side\",\n      \"opaqueStubs\": \"a pw_stub call with no URL literal at its call site — counted, never joined to a route\"\n    },\n    \"pages\": \"a web page is a screen, not an HTTP route — listed beside the routes it reaches, never inside the route index\"\n  }\n}\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "trace",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "[\n  {\n    \"key\": \"GET shop/v1/items\",\n    \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\",\n    \"reason\": \"no-declaration\"\n  }\n]\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "affected",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 3,
+          "stdout": "{\n  \"area\": \"area\",\n  \"universe\": {\n    \"source\": \"area\",\n    \"routes\": 1,\n    \"seeds\": 0\n  },\n  \"changed\": {\n    \"files\": [\n      {\n        \"repo\": null,\n        \"path\": \"journeys/visit.cy.ts\",\n        \"kind\": \"unmapped\"\n      }\n    ],\n    \"counts\": {\n      \"source\": 0,\n      \"spec\": 0,\n      \"harness\": 0,\n      \"config\": 0,\n      \"generated\": 0,\n      \"excluded\": 0,\n      \"unmapped\": 1\n    }\n  },\n  \"routes\": [],\n  \"seeds\": {\n    \"affected\": 0,\n    \"universe\": 0\n  },\n  \"specs\": [],\n  \"changedSpecs\": [],\n  \"uncovered\": [],\n  \"suites\": [],\n  \"reasons\": [\n    \"unmapped: journeys/visit.cy.ts — no configured root holds this path, so it selects nothing\"\n  ],\n  \"fallbacks\": [],\n  \"fullSuite\": [],\n  \"widened\": [],\n  \"widenDropped\": [],\n  \"braked\": [],\n  \"stale\": [\n    {\n      \"message\": \"flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\",\n      \"kind\": \"worktree\"\n    },\n    {\n      \"message\": \"flowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\",\n      \"kind\": \"worktree\"\n    }\n  ],\n  \"exit\": 3\n}\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "check",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 4,
+          "stdout": "{\n  \"area\": \"area\",\n  \"mode\": \"compare\",\n  \"exit\": 4,\n  \"stale\": [\n    \"flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\",\n    \"flowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\"\n  ],\n  \"regressions\": [],\n  \"dropped\": []\n}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    "staged": {
+      "runs": [
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"schemaVersion\": 1,\n  \"area\": \"area\",\n  \"freshness\": {\n    \"value\": \"mismatched\",\n    \"sets\": [\n      {\n        \"repo\": \"admin\",\n        \"freshness\": \"worktree-stale\"\n      },\n      {\n        \"repo\": \"shop\",\n        \"freshness\": \"worktree-stale\"\n      }\n    ]\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"repo\": null,\n      \"file\": null,\n      \"line\": null,\n      \"automation\": \"no\",\n      \"serverGate\": null\n    }\n  ]\n}\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "scope area: 1 route — freshness: mismatched\nGET shop/v1/items — unresolved — automation: no — server-gate: none\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "cover",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"area\": \"area\",\n  \"headline\": \"0/1 area routes with executing evidence · 0 skipped-only · 1 none · 0 seeds · 0 path · 0 disposition\",\n  \"totals\": {\n    \"routes\": 1,\n    \"observed\": 0,\n    \"skippedOnly\": 0,\n    \"none\": 1,\n    \"seeds\": 0,\n    \"seedsObserved\": 0,\n    \"seedsSkipped\": 0,\n    \"seedsNone\": 0,\n    \"seedsPath\": 0,\n    \"seedsDisposition\": 0,\n    \"untraced\": 1,\n    \"crowded\": 0,\n    \"parity\": {\n      \"cypressOnly\": 0,\n      \"playwrightOnly\": 0,\n      \"both\": 0,\n      \"neither\": 1,\n      \"opaqueStubs\": 0\n    }\n  },\n  \"realism\": {\n    \"executing\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    },\n    \"skipped\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    }\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"state\": \"none\",\n      \"ref\": \"GET shop/v1/items\",\n      \"file\": null,\n      \"line\": null,\n      \"evidence\": {\n        \"intercepts\": 0,\n        \"executing\": 0,\n        \"skipped\": 0,\n        \"specs\": [],\n        \"cypressSpecs\": [],\n        \"playwrightSpecs\": [],\n        \"match\": [],\n        \"tests\": []\n      },\n      \"parity\": {\n        \"cypress\": \"none\",\n        \"playwright\": \"none\"\n      },\n      \"realism\": {\n        \"executing\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"skipped\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"entries\": []\n      },\n      \"pageReach\": {\n        \"executing\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        },\n        \"skipped\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        }\n      },\n      \"levels\": {\n        \"route\": {\n          \"state\": \"none\",\n          \"observed\": false,\n          \"skippedOnly\": false,\n          \"match\": []\n        },\n        \"path\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an assertion on a response field only produced on that path, a follow-up read that observes the effect, or an assertion on a push effect\",\n          \"candidates\": []\n        },\n        \"disposition\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an asserted status or body that maps to exactly one error_return, validation or guard, or a toggle set and read with the toggled assertion\",\n          \"candidates\": []\n        }\n      },\n      \"seeds\": [],\n      \"always\": [],\n      \"seedsTruncated\": 0,\n      \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\"\n    }\n  ],\n  \"pages\": [],\n  \"emails\": {\n    \"entries\": [],\n    \"outsideArea\": 0\n  },\n  \"gaps\": [],\n  \"gapGroups\": [],\n  \"specs\": [],\n  \"notes\": {\n    \"evidence\": \"per route, never per seed — an intercept proves the request, not the path through it\",\n    \"readerLevels\": [\n      \"path\",\n      \"disposition\"\n    ],\n    \"priority\": {\n      \"key\": [\n        \"level ascending\",\n        \"branch weight descending\",\n        \"sink weight descending\",\n        \"route key\"\n      ],\n      \"branch\": {\n        \"error_return\": 3,\n        \"validation\": 3,\n        \"toggle\": 2,\n        \"guard\": 1\n      },\n      \"sink\": {\n        \"db\": 3,\n        \"message\": 2,\n        \"push\": 1,\n        \"http_out\": 1\n      },\n      \"lexicographic\": true\n    },\n    \"intercepts\": {\n      \"noPath\": 0,\n      \"unmatched\": 0,\n      \"unresolvedBase\": 0,\n      \"ambiguous\": 0\n    },\n    \"realism\": \"per named evidence entry: stubbed (a fulfilled stub, or a test with a mocked backend), backend (the request reaches the backend), blocked (an aborted request) or unknown; executing and skipped entries are counted apart\",\n    \"pageReach\": \"inferred potential reach, not named evidence: per route, the tests by backend class that visit a page whose page walk reaches the route; executing and skipped tests are counted apart\",\n    \"visits\": {\n      \"matched\": 0,\n      \"unmatched\": 0,\n      \"ambiguous\": 0,\n      \"unread\": 0\n    },\n    \"emails\": \"a link from an email read to a template and a sender is a static match, not proof of delivery\",\n    \"evidenceCap\": 5,\n    \"parity\": {\n      \"rule\": \"per route: an executing cypress_intercept vs an executing pw_stub of kind \\\"route\\\" (not opaque); the backend-API playwright harness (pw_request) counts toward neither side\",\n      \"opaqueStubs\": \"a pw_stub call with no URL literal at its call site — counted, never joined to a route\"\n    },\n    \"pages\": \"a web page is a screen, not an HTTP route — listed beside the routes it reaches, never inside the route index\"\n  }\n}\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "trace",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "[\n  {\n    \"key\": \"GET shop/v1/items\",\n    \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\",\n    \"reason\": \"no-declaration\"\n  }\n]\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "affected",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 3,
+          "stdout": "{\n  \"area\": \"area\",\n  \"universe\": {\n    \"source\": \"area\",\n    \"routes\": 1,\n    \"seeds\": 0\n  },\n  \"changed\": {\n    \"files\": [\n      {\n        \"repo\": \"admin\",\n        \"path\": \"src/app.ts\",\n        \"kind\": \"source\"\n      }\n    ],\n    \"counts\": {\n      \"source\": 1,\n      \"spec\": 0,\n      \"harness\": 0,\n      \"config\": 0,\n      \"generated\": 0,\n      \"excluded\": 0,\n      \"unmapped\": 0\n    }\n  },\n  \"routes\": [],\n  \"seeds\": {\n    \"affected\": 0,\n    \"universe\": 0\n  },\n  \"specs\": [],\n  \"changedSpecs\": [],\n  \"uncovered\": [],\n  \"suites\": [],\n  \"reasons\": [],\n  \"fallbacks\": [],\n  \"fullSuite\": [],\n  \"widened\": [],\n  \"widenDropped\": [],\n  \"braked\": [],\n  \"stale\": [\n    {\n      \"message\": \"flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\",\n      \"kind\": \"worktree\"\n    },\n    {\n      \"message\": \"flowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\",\n      \"kind\": \"worktree\"\n    }\n  ],\n  \"exit\": 3\n}\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "check",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 4,
+          "stdout": "{\n  \"area\": \"area\",\n  \"mode\": \"compare\",\n  \"exit\": 4,\n  \"stale\": [\n    \"flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\",\n    \"flowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\"\n  ],\n  \"regressions\": [],\n  \"dropped\": []\n}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    "untracked": {
+      "runs": [
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"schemaVersion\": 1,\n  \"area\": \"area\",\n  \"freshness\": {\n    \"value\": \"mismatched\",\n    \"sets\": [\n      {\n        \"repo\": \"admin\",\n        \"freshness\": \"worktree-stale\"\n      },\n      {\n        \"repo\": \"shop\",\n        \"freshness\": \"worktree-stale\"\n      }\n    ]\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"repo\": null,\n      \"file\": null,\n      \"line\": null,\n      \"automation\": \"no\",\n      \"serverGate\": null\n    }\n  ]\n}\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "scope area: 1 route — freshness: mismatched\nGET shop/v1/items — unresolved — automation: no — server-gate: none\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "cover",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"area\": \"area\",\n  \"headline\": \"0/1 area routes with executing evidence · 0 skipped-only · 1 none · 0 seeds · 0 path · 0 disposition\",\n  \"totals\": {\n    \"routes\": 1,\n    \"observed\": 0,\n    \"skippedOnly\": 0,\n    \"none\": 1,\n    \"seeds\": 0,\n    \"seedsObserved\": 0,\n    \"seedsSkipped\": 0,\n    \"seedsNone\": 0,\n    \"seedsPath\": 0,\n    \"seedsDisposition\": 0,\n    \"untraced\": 1,\n    \"crowded\": 0,\n    \"parity\": {\n      \"cypressOnly\": 0,\n      \"playwrightOnly\": 0,\n      \"both\": 0,\n      \"neither\": 1,\n      \"opaqueStubs\": 0\n    }\n  },\n  \"realism\": {\n    \"executing\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    },\n    \"skipped\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    }\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"state\": \"none\",\n      \"ref\": \"GET shop/v1/items\",\n      \"file\": null,\n      \"line\": null,\n      \"evidence\": {\n        \"intercepts\": 0,\n        \"executing\": 0,\n        \"skipped\": 0,\n        \"specs\": [],\n        \"cypressSpecs\": [],\n        \"playwrightSpecs\": [],\n        \"match\": [],\n        \"tests\": []\n      },\n      \"parity\": {\n        \"cypress\": \"none\",\n        \"playwright\": \"none\"\n      },\n      \"realism\": {\n        \"executing\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"skipped\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"entries\": []\n      },\n      \"pageReach\": {\n        \"executing\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        },\n        \"skipped\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        }\n      },\n      \"levels\": {\n        \"route\": {\n          \"state\": \"none\",\n          \"observed\": false,\n          \"skippedOnly\": false,\n          \"match\": []\n        },\n        \"path\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an assertion on a response field only produced on that path, a follow-up read that observes the effect, or an assertion on a push effect\",\n          \"candidates\": []\n        },\n        \"disposition\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an asserted status or body that maps to exactly one error_return, validation or guard, or a toggle set and read with the toggled assertion\",\n          \"candidates\": []\n        }\n      },\n      \"seeds\": [],\n      \"always\": [],\n      \"seedsTruncated\": 0,\n      \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\"\n    }\n  ],\n  \"pages\": [],\n  \"emails\": {\n    \"entries\": [],\n    \"outsideArea\": 0\n  },\n  \"gaps\": [],\n  \"gapGroups\": [],\n  \"specs\": [],\n  \"notes\": {\n    \"evidence\": \"per route, never per seed — an intercept proves the request, not the path through it\",\n    \"readerLevels\": [\n      \"path\",\n      \"disposition\"\n    ],\n    \"priority\": {\n      \"key\": [\n        \"level ascending\",\n        \"branch weight descending\",\n        \"sink weight descending\",\n        \"route key\"\n      ],\n      \"branch\": {\n        \"error_return\": 3,\n        \"validation\": 3,\n        \"toggle\": 2,\n        \"guard\": 1\n      },\n      \"sink\": {\n        \"db\": 3,\n        \"message\": 2,\n        \"push\": 1,\n        \"http_out\": 1\n      },\n      \"lexicographic\": true\n    },\n    \"intercepts\": {\n      \"noPath\": 0,\n      \"unmatched\": 0,\n      \"unresolvedBase\": 0,\n      \"ambiguous\": 0\n    },\n    \"realism\": \"per named evidence entry: stubbed (a fulfilled stub, or a test with a mocked backend), backend (the request reaches the backend), blocked (an aborted request) or unknown; executing and skipped entries are counted apart\",\n    \"pageReach\": \"inferred potential reach, not named evidence: per route, the tests by backend class that visit a page whose page walk reaches the route; executing and skipped tests are counted apart\",\n    \"visits\": {\n      \"matched\": 0,\n      \"unmatched\": 0,\n      \"ambiguous\": 0,\n      \"unread\": 0\n    },\n    \"emails\": \"a link from an email read to a template and a sender is a static match, not proof of delivery\",\n    \"evidenceCap\": 5,\n    \"parity\": {\n      \"rule\": \"per route: an executing cypress_intercept vs an executing pw_stub of kind \\\"route\\\" (not opaque); the backend-API playwright harness (pw_request) counts toward neither side\",\n      \"opaqueStubs\": \"a pw_stub call with no URL literal at its call site — counted, never joined to a route\"\n    },\n    \"pages\": \"a web page is a screen, not an HTTP route — listed beside the routes it reaches, never inside the route index\"\n  }\n}\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "trace",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "[\n  {\n    \"key\": \"GET shop/v1/items\",\n    \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\",\n    \"reason\": \"no-declaration\"\n  }\n]\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "affected",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 3,
+          "stdout": "{\n  \"area\": \"area\",\n  \"universe\": {\n    \"source\": \"area\",\n    \"routes\": 1,\n    \"seeds\": 0\n  },\n  \"changed\": {\n    \"files\": [\n      {\n        \"repo\": \"shop\",\n        \"path\": \"src/new.ts\",\n        \"kind\": \"source\"\n      }\n    ],\n    \"counts\": {\n      \"source\": 1,\n      \"spec\": 0,\n      \"harness\": 0,\n      \"config\": 0,\n      \"generated\": 0,\n      \"excluded\": 0,\n      \"unmapped\": 0\n    }\n  },\n  \"routes\": [],\n  \"seeds\": {\n    \"affected\": 0,\n    \"universe\": 0\n  },\n  \"specs\": [],\n  \"changedSpecs\": [],\n  \"uncovered\": [],\n  \"suites\": [],\n  \"reasons\": [],\n  \"fallbacks\": [],\n  \"fullSuite\": [],\n  \"widened\": [],\n  \"widenDropped\": [],\n  \"braked\": [],\n  \"stale\": [\n    {\n      \"message\": \"flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\",\n      \"kind\": \"worktree\"\n    },\n    {\n      \"message\": \"flowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\",\n      \"kind\": \"worktree\"\n    }\n  ],\n  \"exit\": 3\n}\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "check",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 4,
+          "stdout": "{\n  \"area\": \"area\",\n  \"mode\": \"compare\",\n  \"exit\": 4,\n  \"stale\": [\n    \"flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\",\n    \"flowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\"\n  ],\n  \"regressions\": [],\n  \"dropped\": []\n}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    "rename": {
+      "runs": [
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"schemaVersion\": 1,\n  \"area\": \"area\",\n  \"freshness\": {\n    \"value\": \"mismatched\",\n    \"sets\": [\n      {\n        \"repo\": \"admin\",\n        \"freshness\": \"worktree-stale\"\n      },\n      {\n        \"repo\": \"shop\",\n        \"freshness\": \"worktree-stale\"\n      }\n    ]\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"repo\": null,\n      \"file\": null,\n      \"line\": null,\n      \"automation\": \"no\",\n      \"serverGate\": null\n    }\n  ]\n}\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "scope area: 1 route — freshness: mismatched\nGET shop/v1/items — unresolved — automation: no — server-gate: none\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "cover",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"area\": \"area\",\n  \"headline\": \"0/1 area routes with executing evidence · 0 skipped-only · 1 none · 0 seeds · 0 path · 0 disposition\",\n  \"totals\": {\n    \"routes\": 1,\n    \"observed\": 0,\n    \"skippedOnly\": 0,\n    \"none\": 1,\n    \"seeds\": 0,\n    \"seedsObserved\": 0,\n    \"seedsSkipped\": 0,\n    \"seedsNone\": 0,\n    \"seedsPath\": 0,\n    \"seedsDisposition\": 0,\n    \"untraced\": 1,\n    \"crowded\": 0,\n    \"parity\": {\n      \"cypressOnly\": 0,\n      \"playwrightOnly\": 0,\n      \"both\": 0,\n      \"neither\": 1,\n      \"opaqueStubs\": 0\n    }\n  },\n  \"realism\": {\n    \"executing\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    },\n    \"skipped\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    }\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"state\": \"none\",\n      \"ref\": \"GET shop/v1/items\",\n      \"file\": null,\n      \"line\": null,\n      \"evidence\": {\n        \"intercepts\": 0,\n        \"executing\": 0,\n        \"skipped\": 0,\n        \"specs\": [],\n        \"cypressSpecs\": [],\n        \"playwrightSpecs\": [],\n        \"match\": [],\n        \"tests\": []\n      },\n      \"parity\": {\n        \"cypress\": \"none\",\n        \"playwright\": \"none\"\n      },\n      \"realism\": {\n        \"executing\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"skipped\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"entries\": []\n      },\n      \"pageReach\": {\n        \"executing\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        },\n        \"skipped\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        }\n      },\n      \"levels\": {\n        \"route\": {\n          \"state\": \"none\",\n          \"observed\": false,\n          \"skippedOnly\": false,\n          \"match\": []\n        },\n        \"path\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an assertion on a response field only produced on that path, a follow-up read that observes the effect, or an assertion on a push effect\",\n          \"candidates\": []\n        },\n        \"disposition\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an asserted status or body that maps to exactly one error_return, validation or guard, or a toggle set and read with the toggled assertion\",\n          \"candidates\": []\n        }\n      },\n      \"seeds\": [],\n      \"always\": [],\n      \"seedsTruncated\": 0,\n      \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\"\n    }\n  ],\n  \"pages\": [],\n  \"emails\": {\n    \"entries\": [],\n    \"outsideArea\": 0\n  },\n  \"gaps\": [],\n  \"gapGroups\": [],\n  \"specs\": [],\n  \"notes\": {\n    \"evidence\": \"per route, never per seed — an intercept proves the request, not the path through it\",\n    \"readerLevels\": [\n      \"path\",\n      \"disposition\"\n    ],\n    \"priority\": {\n      \"key\": [\n        \"level ascending\",\n        \"branch weight descending\",\n        \"sink weight descending\",\n        \"route key\"\n      ],\n      \"branch\": {\n        \"error_return\": 3,\n        \"validation\": 3,\n        \"toggle\": 2,\n        \"guard\": 1\n      },\n      \"sink\": {\n        \"db\": 3,\n        \"message\": 2,\n        \"push\": 1,\n        \"http_out\": 1\n      },\n      \"lexicographic\": true\n    },\n    \"intercepts\": {\n      \"noPath\": 0,\n      \"unmatched\": 0,\n      \"unresolvedBase\": 0,\n      \"ambiguous\": 0\n    },\n    \"realism\": \"per named evidence entry: stubbed (a fulfilled stub, or a test with a mocked backend), backend (the request reaches the backend), blocked (an aborted request) or unknown; executing and skipped entries are counted apart\",\n    \"pageReach\": \"inferred potential reach, not named evidence: per route, the tests by backend class that visit a page whose page walk reaches the route; executing and skipped tests are counted apart\",\n    \"visits\": {\n      \"matched\": 0,\n      \"unmatched\": 0,\n      \"ambiguous\": 0,\n      \"unread\": 0\n    },\n    \"emails\": \"a link from an email read to a template and a sender is a static match, not proof of delivery\",\n    \"evidenceCap\": 5,\n    \"parity\": {\n      \"rule\": \"per route: an executing cypress_intercept vs an executing pw_stub of kind \\\"route\\\" (not opaque); the backend-API playwright harness (pw_request) counts toward neither side\",\n      \"opaqueStubs\": \"a pw_stub call with no URL literal at its call site — counted, never joined to a route\"\n    },\n    \"pages\": \"a web page is a screen, not an HTTP route — listed beside the routes it reaches, never inside the route index\"\n  }\n}\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "trace",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "[\n  {\n    \"key\": \"GET shop/v1/items\",\n    \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\",\n    \"reason\": \"no-declaration\"\n  }\n]\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "affected",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 3,
+          "stdout": "{\n  \"area\": \"area\",\n  \"universe\": {\n    \"source\": \"area\",\n    \"routes\": 1,\n    \"seeds\": 0\n  },\n  \"changed\": {\n    \"files\": [\n      {\n        \"repo\": \"shop\",\n        \"path\": \"src/renamed.ts\",\n        \"kind\": \"source\"\n      }\n    ],\n    \"counts\": {\n      \"source\": 1,\n      \"spec\": 0,\n      \"harness\": 0,\n      \"config\": 0,\n      \"generated\": 0,\n      \"excluded\": 0,\n      \"unmapped\": 0\n    }\n  },\n  \"routes\": [],\n  \"seeds\": {\n    \"affected\": 0,\n    \"universe\": 0\n  },\n  \"specs\": [],\n  \"changedSpecs\": [],\n  \"uncovered\": [],\n  \"suites\": [],\n  \"reasons\": [],\n  \"fallbacks\": [],\n  \"fullSuite\": [],\n  \"widened\": [],\n  \"widenDropped\": [],\n  \"braked\": [],\n  \"stale\": [\n    {\n      \"message\": \"flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\",\n      \"kind\": \"worktree\"\n    },\n    {\n      \"message\": \"flowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\",\n      \"kind\": \"worktree\"\n    }\n  ],\n  \"exit\": 3\n}\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "check",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 4,
+          "stdout": "{\n  \"area\": \"area\",\n  \"mode\": \"compare\",\n  \"exit\": 4,\n  \"stale\": [\n    \"flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\",\n    \"flowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\"\n  ],\n  \"regressions\": [],\n  \"dropped\": []\n}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    "deletion": {
+      "runs": [
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"schemaVersion\": 1,\n  \"area\": \"area\",\n  \"freshness\": {\n    \"value\": \"mismatched\",\n    \"sets\": [\n      {\n        \"repo\": \"admin\",\n        \"freshness\": \"worktree-stale\"\n      },\n      {\n        \"repo\": \"shop\",\n        \"freshness\": \"worktree-stale\"\n      }\n    ]\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"repo\": null,\n      \"file\": null,\n      \"line\": null,\n      \"automation\": \"no\",\n      \"serverGate\": null\n    }\n  ]\n}\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "scope area: 1 route — freshness: mismatched\nGET shop/v1/items — unresolved — automation: no — server-gate: none\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "cover",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"area\": \"area\",\n  \"headline\": \"0/1 area routes with executing evidence · 0 skipped-only · 1 none · 0 seeds · 0 path · 0 disposition\",\n  \"totals\": {\n    \"routes\": 1,\n    \"observed\": 0,\n    \"skippedOnly\": 0,\n    \"none\": 1,\n    \"seeds\": 0,\n    \"seedsObserved\": 0,\n    \"seedsSkipped\": 0,\n    \"seedsNone\": 0,\n    \"seedsPath\": 0,\n    \"seedsDisposition\": 0,\n    \"untraced\": 1,\n    \"crowded\": 0,\n    \"parity\": {\n      \"cypressOnly\": 0,\n      \"playwrightOnly\": 0,\n      \"both\": 0,\n      \"neither\": 1,\n      \"opaqueStubs\": 0\n    }\n  },\n  \"realism\": {\n    \"executing\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    },\n    \"skipped\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    }\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"state\": \"none\",\n      \"ref\": \"GET shop/v1/items\",\n      \"file\": null,\n      \"line\": null,\n      \"evidence\": {\n        \"intercepts\": 0,\n        \"executing\": 0,\n        \"skipped\": 0,\n        \"specs\": [],\n        \"cypressSpecs\": [],\n        \"playwrightSpecs\": [],\n        \"match\": [],\n        \"tests\": []\n      },\n      \"parity\": {\n        \"cypress\": \"none\",\n        \"playwright\": \"none\"\n      },\n      \"realism\": {\n        \"executing\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"skipped\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"entries\": []\n      },\n      \"pageReach\": {\n        \"executing\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        },\n        \"skipped\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        }\n      },\n      \"levels\": {\n        \"route\": {\n          \"state\": \"none\",\n          \"observed\": false,\n          \"skippedOnly\": false,\n          \"match\": []\n        },\n        \"path\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an assertion on a response field only produced on that path, a follow-up read that observes the effect, or an assertion on a push effect\",\n          \"candidates\": []\n        },\n        \"disposition\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an asserted status or body that maps to exactly one error_return, validation or guard, or a toggle set and read with the toggled assertion\",\n          \"candidates\": []\n        }\n      },\n      \"seeds\": [],\n      \"always\": [],\n      \"seedsTruncated\": 0,\n      \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\"\n    }\n  ],\n  \"pages\": [],\n  \"emails\": {\n    \"entries\": [],\n    \"outsideArea\": 0\n  },\n  \"gaps\": [],\n  \"gapGroups\": [],\n  \"specs\": [],\n  \"notes\": {\n    \"evidence\": \"per route, never per seed — an intercept proves the request, not the path through it\",\n    \"readerLevels\": [\n      \"path\",\n      \"disposition\"\n    ],\n    \"priority\": {\n      \"key\": [\n        \"level ascending\",\n        \"branch weight descending\",\n        \"sink weight descending\",\n        \"route key\"\n      ],\n      \"branch\": {\n        \"error_return\": 3,\n        \"validation\": 3,\n        \"toggle\": 2,\n        \"guard\": 1\n      },\n      \"sink\": {\n        \"db\": 3,\n        \"message\": 2,\n        \"push\": 1,\n        \"http_out\": 1\n      },\n      \"lexicographic\": true\n    },\n    \"intercepts\": {\n      \"noPath\": 0,\n      \"unmatched\": 0,\n      \"unresolvedBase\": 0,\n      \"ambiguous\": 0\n    },\n    \"realism\": \"per named evidence entry: stubbed (a fulfilled stub, or a test with a mocked backend), backend (the request reaches the backend), blocked (an aborted request) or unknown; executing and skipped entries are counted apart\",\n    \"pageReach\": \"inferred potential reach, not named evidence: per route, the tests by backend class that visit a page whose page walk reaches the route; executing and skipped tests are counted apart\",\n    \"visits\": {\n      \"matched\": 0,\n      \"unmatched\": 0,\n      \"ambiguous\": 0,\n      \"unread\": 0\n    },\n    \"emails\": \"a link from an email read to a template and a sender is a static match, not proof of delivery\",\n    \"evidenceCap\": 5,\n    \"parity\": {\n      \"rule\": \"per route: an executing cypress_intercept vs an executing pw_stub of kind \\\"route\\\" (not opaque); the backend-API playwright harness (pw_request) counts toward neither side\",\n      \"opaqueStubs\": \"a pw_stub call with no URL literal at its call site — counted, never joined to a route\"\n    },\n    \"pages\": \"a web page is a screen, not an HTTP route — listed beside the routes it reaches, never inside the route index\"\n  }\n}\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "trace",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "[\n  {\n    \"key\": \"GET shop/v1/items\",\n    \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\",\n    \"reason\": \"no-declaration\"\n  }\n]\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "affected",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 3,
+          "stdout": "{\n  \"area\": \"area\",\n  \"universe\": {\n    \"source\": \"area\",\n    \"routes\": 1,\n    \"seeds\": 0\n  },\n  \"changed\": {\n    \"files\": [\n      {\n        \"repo\": \"shop\",\n        \"path\": \"src/old.ts\",\n        \"kind\": \"source\"\n      }\n    ],\n    \"counts\": {\n      \"source\": 1,\n      \"spec\": 0,\n      \"harness\": 0,\n      \"config\": 0,\n      \"generated\": 0,\n      \"excluded\": 0,\n      \"unmapped\": 0\n    }\n  },\n  \"routes\": [],\n  \"seeds\": {\n    \"affected\": 0,\n    \"universe\": 0\n  },\n  \"specs\": [],\n  \"changedSpecs\": [],\n  \"uncovered\": [],\n  \"suites\": [],\n  \"reasons\": [],\n  \"fallbacks\": [],\n  \"fullSuite\": [],\n  \"widened\": [],\n  \"widenDropped\": [],\n  \"braked\": [],\n  \"stale\": [\n    {\n      \"message\": \"flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\",\n      \"kind\": \"worktree\"\n    },\n    {\n      \"message\": \"flowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\",\n      \"kind\": \"worktree\"\n    }\n  ],\n  \"exit\": 3\n}\n",
+          "stderr": "flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\nflowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\n"
+        },
+        {
+          "args": [
+            "check",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 4,
+          "stdout": "{\n  \"area\": \"area\",\n  \"mode\": \"compare\",\n  \"exit\": 4,\n  \"stale\": [\n    \"flowtrace: facts for admin predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\",\n    \"flowtrace: facts for shop predate 1 uncommitted change in the working tree (extracted at ac367a5, still HEAD) — not stale, gates nothing\"\n  ],\n  \"regressions\": [],\n  \"dropped\": []\n}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    "head moved": {
+      "runs": [
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"schemaVersion\": 1,\n  \"area\": \"area\",\n  \"freshness\": {\n    \"value\": \"mismatched\",\n    \"sets\": [\n      {\n        \"repo\": \"admin\",\n        \"freshness\": \"head-stale\"\n      },\n      {\n        \"repo\": \"shop\",\n        \"freshness\": \"head-stale\"\n      }\n    ]\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"repo\": null,\n      \"file\": null,\n      \"line\": null,\n      \"automation\": \"no\",\n      \"serverGate\": null\n    }\n  ]\n}\n",
+          "stderr": "flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo admin\nflowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo shop\n"
+        },
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "scope area: 1 route — freshness: mismatched\nGET shop/v1/items — unresolved — automation: no — server-gate: none\n",
+          "stderr": "flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo admin\nflowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo shop\n"
+        },
+        {
+          "args": [
+            "cover",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"area\": \"area\",\n  \"headline\": \"0/1 area routes with executing evidence · 0 skipped-only · 1 none · 0 seeds · 0 path · 0 disposition\",\n  \"totals\": {\n    \"routes\": 1,\n    \"observed\": 0,\n    \"skippedOnly\": 0,\n    \"none\": 1,\n    \"seeds\": 0,\n    \"seedsObserved\": 0,\n    \"seedsSkipped\": 0,\n    \"seedsNone\": 0,\n    \"seedsPath\": 0,\n    \"seedsDisposition\": 0,\n    \"untraced\": 1,\n    \"crowded\": 0,\n    \"parity\": {\n      \"cypressOnly\": 0,\n      \"playwrightOnly\": 0,\n      \"both\": 0,\n      \"neither\": 1,\n      \"opaqueStubs\": 0\n    }\n  },\n  \"realism\": {\n    \"executing\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    },\n    \"skipped\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    }\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"state\": \"none\",\n      \"ref\": \"GET shop/v1/items\",\n      \"file\": null,\n      \"line\": null,\n      \"evidence\": {\n        \"intercepts\": 0,\n        \"executing\": 0,\n        \"skipped\": 0,\n        \"specs\": [],\n        \"cypressSpecs\": [],\n        \"playwrightSpecs\": [],\n        \"match\": [],\n        \"tests\": []\n      },\n      \"parity\": {\n        \"cypress\": \"none\",\n        \"playwright\": \"none\"\n      },\n      \"realism\": {\n        \"executing\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"skipped\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"entries\": []\n      },\n      \"pageReach\": {\n        \"executing\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        },\n        \"skipped\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        }\n      },\n      \"levels\": {\n        \"route\": {\n          \"state\": \"none\",\n          \"observed\": false,\n          \"skippedOnly\": false,\n          \"match\": []\n        },\n        \"path\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an assertion on a response field only produced on that path, a follow-up read that observes the effect, or an assertion on a push effect\",\n          \"candidates\": []\n        },\n        \"disposition\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an asserted status or body that maps to exactly one error_return, validation or guard, or a toggle set and read with the toggled assertion\",\n          \"candidates\": []\n        }\n      },\n      \"seeds\": [],\n      \"always\": [],\n      \"seedsTruncated\": 0,\n      \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\"\n    }\n  ],\n  \"pages\": [],\n  \"emails\": {\n    \"entries\": [],\n    \"outsideArea\": 0\n  },\n  \"gaps\": [],\n  \"gapGroups\": [],\n  \"specs\": [],\n  \"notes\": {\n    \"evidence\": \"per route, never per seed — an intercept proves the request, not the path through it\",\n    \"readerLevels\": [\n      \"path\",\n      \"disposition\"\n    ],\n    \"priority\": {\n      \"key\": [\n        \"level ascending\",\n        \"branch weight descending\",\n        \"sink weight descending\",\n        \"route key\"\n      ],\n      \"branch\": {\n        \"error_return\": 3,\n        \"validation\": 3,\n        \"toggle\": 2,\n        \"guard\": 1\n      },\n      \"sink\": {\n        \"db\": 3,\n        \"message\": 2,\n        \"push\": 1,\n        \"http_out\": 1\n      },\n      \"lexicographic\": true\n    },\n    \"intercepts\": {\n      \"noPath\": 0,\n      \"unmatched\": 0,\n      \"unresolvedBase\": 0,\n      \"ambiguous\": 0\n    },\n    \"realism\": \"per named evidence entry: stubbed (a fulfilled stub, or a test with a mocked backend), backend (the request reaches the backend), blocked (an aborted request) or unknown; executing and skipped entries are counted apart\",\n    \"pageReach\": \"inferred potential reach, not named evidence: per route, the tests by backend class that visit a page whose page walk reaches the route; executing and skipped tests are counted apart\",\n    \"visits\": {\n      \"matched\": 0,\n      \"unmatched\": 0,\n      \"ambiguous\": 0,\n      \"unread\": 0\n    },\n    \"emails\": \"a link from an email read to a template and a sender is a static match, not proof of delivery\",\n    \"evidenceCap\": 5,\n    \"parity\": {\n      \"rule\": \"per route: an executing cypress_intercept vs an executing pw_stub of kind \\\"route\\\" (not opaque); the backend-API playwright harness (pw_request) counts toward neither side\",\n      \"opaqueStubs\": \"a pw_stub call with no URL literal at its call site — counted, never joined to a route\"\n    },\n    \"pages\": \"a web page is a screen, not an HTTP route — listed beside the routes it reaches, never inside the route index\"\n  }\n}\n",
+          "stderr": "flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo admin\nflowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo shop\n"
+        },
+        {
+          "args": [
+            "trace",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "[\n  {\n    \"key\": \"GET shop/v1/items\",\n    \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\",\n    \"reason\": \"no-declaration\"\n  }\n]\n",
+          "stderr": "flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo admin\nflowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo shop\n"
+        },
+        {
+          "args": [
+            "affected",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 4,
+          "stdout": "{\n  \"area\": \"area\",\n  \"universe\": {\n    \"source\": \"area\",\n    \"routes\": 1,\n    \"seeds\": 0\n  },\n  \"changed\": {\n    \"files\": [],\n    \"counts\": {\n      \"source\": 0,\n      \"spec\": 0,\n      \"harness\": 0,\n      \"config\": 0,\n      \"generated\": 0,\n      \"excluded\": 0,\n      \"unmapped\": 0\n    }\n  },\n  \"routes\": [],\n  \"seeds\": {\n    \"affected\": 0,\n    \"universe\": 0\n  },\n  \"specs\": [],\n  \"changedSpecs\": [],\n  \"uncovered\": [],\n  \"suites\": [],\n  \"reasons\": [],\n  \"fallbacks\": [\n    {\n      \"rung\": \"stale-index\",\n      \"scope\": null,\n      \"action\": \"full-suite\",\n      \"reason\": \"flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo admin\"\n    },\n    {\n      \"rung\": \"stale-index\",\n      \"scope\": null,\n      \"action\": \"full-suite\",\n      \"reason\": \"flowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo shop\"\n    }\n  ],\n  \"fullSuite\": [],\n  \"widened\": [],\n  \"widenDropped\": [],\n  \"braked\": [],\n  \"stale\": [\n    {\n      \"message\": \"flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo admin\",\n      \"kind\": \"head\"\n    },\n    {\n      \"message\": \"flowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo shop\",\n      \"kind\": \"head\"\n    }\n  ],\n  \"exit\": 4\n}\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "check",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 4,
+          "stdout": "{\n  \"area\": \"area\",\n  \"mode\": \"compare\",\n  \"exit\": 4,\n  \"stale\": [\n    \"flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo admin\",\n    \"flowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo shop\"\n  ],\n  \"regressions\": [],\n  \"dropped\": []\n}\n",
+          "stderr": ""
+        }
+      ],
+      "unreadable": [
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"schemaVersion\": 1,\n  \"area\": \"area\",\n  \"freshness\": {\n    \"value\": \"mismatched\",\n    \"sets\": [\n      {\n        \"repo\": \"admin\",\n        \"freshness\": \"head-stale\"\n      },\n      {\n        \"repo\": \"shop\",\n        \"freshness\": \"head-stale\"\n      }\n    ]\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"repo\": null,\n      \"file\": null,\n      \"line\": null,\n      \"automation\": \"no\",\n      \"serverGate\": null\n    }\n  ]\n}\n",
+          "stderr": "flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo admin\nflowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo shop\n"
+        },
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "scope area: 1 route — freshness: mismatched\nGET shop/v1/items — unresolved — automation: no — server-gate: none\n",
+          "stderr": "flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo admin\nflowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo shop\n"
+        },
+        {
+          "args": [
+            "cover",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"area\": \"area\",\n  \"headline\": \"0/1 area routes with executing evidence · 0 skipped-only · 1 none · 0 seeds · 0 path · 0 disposition\",\n  \"totals\": {\n    \"routes\": 1,\n    \"observed\": 0,\n    \"skippedOnly\": 0,\n    \"none\": 1,\n    \"seeds\": 0,\n    \"seedsObserved\": 0,\n    \"seedsSkipped\": 0,\n    \"seedsNone\": 0,\n    \"seedsPath\": 0,\n    \"seedsDisposition\": 0,\n    \"untraced\": 1,\n    \"crowded\": 0,\n    \"parity\": {\n      \"cypressOnly\": 0,\n      \"playwrightOnly\": 0,\n      \"both\": 0,\n      \"neither\": 1,\n      \"opaqueStubs\": 0\n    }\n  },\n  \"realism\": {\n    \"executing\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    },\n    \"skipped\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    }\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"state\": \"none\",\n      \"ref\": \"GET shop/v1/items\",\n      \"file\": null,\n      \"line\": null,\n      \"evidence\": {\n        \"intercepts\": 0,\n        \"executing\": 0,\n        \"skipped\": 0,\n        \"specs\": [],\n        \"cypressSpecs\": [],\n        \"playwrightSpecs\": [],\n        \"match\": [],\n        \"tests\": []\n      },\n      \"parity\": {\n        \"cypress\": \"none\",\n        \"playwright\": \"none\"\n      },\n      \"realism\": {\n        \"executing\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"skipped\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"entries\": []\n      },\n      \"pageReach\": {\n        \"executing\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        },\n        \"skipped\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        }\n      },\n      \"levels\": {\n        \"route\": {\n          \"state\": \"none\",\n          \"observed\": false,\n          \"skippedOnly\": false,\n          \"match\": []\n        },\n        \"path\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an assertion on a response field only produced on that path, a follow-up read that observes the effect, or an assertion on a push effect\",\n          \"candidates\": []\n        },\n        \"disposition\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an asserted status or body that maps to exactly one error_return, validation or guard, or a toggle set and read with the toggled assertion\",\n          \"candidates\": []\n        }\n      },\n      \"seeds\": [],\n      \"always\": [],\n      \"seedsTruncated\": 0,\n      \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\"\n    }\n  ],\n  \"pages\": [],\n  \"emails\": {\n    \"entries\": [],\n    \"outsideArea\": 0\n  },\n  \"gaps\": [],\n  \"gapGroups\": [],\n  \"specs\": [],\n  \"notes\": {\n    \"evidence\": \"per route, never per seed — an intercept proves the request, not the path through it\",\n    \"readerLevels\": [\n      \"path\",\n      \"disposition\"\n    ],\n    \"priority\": {\n      \"key\": [\n        \"level ascending\",\n        \"branch weight descending\",\n        \"sink weight descending\",\n        \"route key\"\n      ],\n      \"branch\": {\n        \"error_return\": 3,\n        \"validation\": 3,\n        \"toggle\": 2,\n        \"guard\": 1\n      },\n      \"sink\": {\n        \"db\": 3,\n        \"message\": 2,\n        \"push\": 1,\n        \"http_out\": 1\n      },\n      \"lexicographic\": true\n    },\n    \"intercepts\": {\n      \"noPath\": 0,\n      \"unmatched\": 0,\n      \"unresolvedBase\": 0,\n      \"ambiguous\": 0\n    },\n    \"realism\": \"per named evidence entry: stubbed (a fulfilled stub, or a test with a mocked backend), backend (the request reaches the backend), blocked (an aborted request) or unknown; executing and skipped entries are counted apart\",\n    \"pageReach\": \"inferred potential reach, not named evidence: per route, the tests by backend class that visit a page whose page walk reaches the route; executing and skipped tests are counted apart\",\n    \"visits\": {\n      \"matched\": 0,\n      \"unmatched\": 0,\n      \"ambiguous\": 0,\n      \"unread\": 0\n    },\n    \"emails\": \"a link from an email read to a template and a sender is a static match, not proof of delivery\",\n    \"evidenceCap\": 5,\n    \"parity\": {\n      \"rule\": \"per route: an executing cypress_intercept vs an executing pw_stub of kind \\\"route\\\" (not opaque); the backend-API playwright harness (pw_request) counts toward neither side\",\n      \"opaqueStubs\": \"a pw_stub call with no URL literal at its call site — counted, never joined to a route\"\n    },\n    \"pages\": \"a web page is a screen, not an HTTP route — listed beside the routes it reaches, never inside the route index\"\n  }\n}\n",
+          "stderr": "flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo admin\nflowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo shop\n"
+        },
+        {
+          "args": [
+            "trace",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "[\n  {\n    \"key\": \"GET shop/v1/items\",\n    \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\",\n    \"reason\": \"no-declaration\"\n  }\n]\n",
+          "stderr": "flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo admin\nflowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo shop\n"
+        },
+        {
+          "args": [
+            "affected",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 4,
+          "stdout": "{\n  \"area\": \"area\",\n  \"universe\": {\n    \"source\": \"area\",\n    \"routes\": 1,\n    \"seeds\": 0\n  },\n  \"changed\": {\n    \"files\": [],\n    \"counts\": {\n      \"source\": 0,\n      \"spec\": 0,\n      \"harness\": 0,\n      \"config\": 0,\n      \"generated\": 0,\n      \"excluded\": 0,\n      \"unmapped\": 0\n    }\n  },\n  \"routes\": [],\n  \"seeds\": {\n    \"affected\": 0,\n    \"universe\": 0\n  },\n  \"specs\": [],\n  \"changedSpecs\": [],\n  \"uncovered\": [],\n  \"suites\": [],\n  \"reasons\": [],\n  \"fallbacks\": [\n    {\n      \"rung\": \"stale-index\",\n      \"scope\": null,\n      \"action\": \"full-suite\",\n      \"reason\": \"flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo admin\"\n    },\n    {\n      \"rung\": \"stale-index\",\n      \"scope\": null,\n      \"action\": \"full-suite\",\n      \"reason\": \"flowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo shop\"\n    }\n  ],\n  \"fullSuite\": [],\n  \"widened\": [],\n  \"widenDropped\": [],\n  \"braked\": [],\n  \"stale\": [\n    {\n      \"message\": \"flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo admin\",\n      \"kind\": \"head\"\n    },\n    {\n      \"message\": \"flowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo shop\",\n      \"kind\": \"head\"\n    }\n  ],\n  \"exit\": 4\n}\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "check",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 4,
+          "stdout": "{\n  \"area\": \"area\",\n  \"mode\": \"compare\",\n  \"exit\": 4,\n  \"stale\": [\n    \"flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo admin\",\n    \"flowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo shop\"\n  ],\n  \"regressions\": [],\n  \"dropped\": []\n}\n",
+          "stderr": ""
+        }
+      ]
+    },
+    "head moved, then edited": {
+      "runs": [
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"schemaVersion\": 1,\n  \"area\": \"area\",\n  \"freshness\": {\n    \"value\": \"mismatched\",\n    \"sets\": [\n      {\n        \"repo\": \"admin\",\n        \"freshness\": \"head-stale\"\n      },\n      {\n        \"repo\": \"shop\",\n        \"freshness\": \"head-stale\"\n      }\n    ]\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"repo\": null,\n      \"file\": null,\n      \"line\": null,\n      \"automation\": \"no\",\n      \"serverGate\": null\n    }\n  ]\n}\n",
+          "stderr": "flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 1 changed file) — run flowtrace extract --repo admin\nflowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 1 changed file) — run flowtrace extract --repo shop\n"
+        },
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "scope area: 1 route — freshness: mismatched\nGET shop/v1/items — unresolved — automation: no — server-gate: none\n",
+          "stderr": "flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 1 changed file) — run flowtrace extract --repo admin\nflowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 1 changed file) — run flowtrace extract --repo shop\n"
+        },
+        {
+          "args": [
+            "cover",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"area\": \"area\",\n  \"headline\": \"0/1 area routes with executing evidence · 0 skipped-only · 1 none · 0 seeds · 0 path · 0 disposition\",\n  \"totals\": {\n    \"routes\": 1,\n    \"observed\": 0,\n    \"skippedOnly\": 0,\n    \"none\": 1,\n    \"seeds\": 0,\n    \"seedsObserved\": 0,\n    \"seedsSkipped\": 0,\n    \"seedsNone\": 0,\n    \"seedsPath\": 0,\n    \"seedsDisposition\": 0,\n    \"untraced\": 1,\n    \"crowded\": 0,\n    \"parity\": {\n      \"cypressOnly\": 0,\n      \"playwrightOnly\": 0,\n      \"both\": 0,\n      \"neither\": 1,\n      \"opaqueStubs\": 0\n    }\n  },\n  \"realism\": {\n    \"executing\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    },\n    \"skipped\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    }\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"state\": \"none\",\n      \"ref\": \"GET shop/v1/items\",\n      \"file\": null,\n      \"line\": null,\n      \"evidence\": {\n        \"intercepts\": 0,\n        \"executing\": 0,\n        \"skipped\": 0,\n        \"specs\": [],\n        \"cypressSpecs\": [],\n        \"playwrightSpecs\": [],\n        \"match\": [],\n        \"tests\": []\n      },\n      \"parity\": {\n        \"cypress\": \"none\",\n        \"playwright\": \"none\"\n      },\n      \"realism\": {\n        \"executing\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"skipped\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"entries\": []\n      },\n      \"pageReach\": {\n        \"executing\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        },\n        \"skipped\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        }\n      },\n      \"levels\": {\n        \"route\": {\n          \"state\": \"none\",\n          \"observed\": false,\n          \"skippedOnly\": false,\n          \"match\": []\n        },\n        \"path\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an assertion on a response field only produced on that path, a follow-up read that observes the effect, or an assertion on a push effect\",\n          \"candidates\": []\n        },\n        \"disposition\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an asserted status or body that maps to exactly one error_return, validation or guard, or a toggle set and read with the toggled assertion\",\n          \"candidates\": []\n        }\n      },\n      \"seeds\": [],\n      \"always\": [],\n      \"seedsTruncated\": 0,\n      \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\"\n    }\n  ],\n  \"pages\": [],\n  \"emails\": {\n    \"entries\": [],\n    \"outsideArea\": 0\n  },\n  \"gaps\": [],\n  \"gapGroups\": [],\n  \"specs\": [],\n  \"notes\": {\n    \"evidence\": \"per route, never per seed — an intercept proves the request, not the path through it\",\n    \"readerLevels\": [\n      \"path\",\n      \"disposition\"\n    ],\n    \"priority\": {\n      \"key\": [\n        \"level ascending\",\n        \"branch weight descending\",\n        \"sink weight descending\",\n        \"route key\"\n      ],\n      \"branch\": {\n        \"error_return\": 3,\n        \"validation\": 3,\n        \"toggle\": 2,\n        \"guard\": 1\n      },\n      \"sink\": {\n        \"db\": 3,\n        \"message\": 2,\n        \"push\": 1,\n        \"http_out\": 1\n      },\n      \"lexicographic\": true\n    },\n    \"intercepts\": {\n      \"noPath\": 0,\n      \"unmatched\": 0,\n      \"unresolvedBase\": 0,\n      \"ambiguous\": 0\n    },\n    \"realism\": \"per named evidence entry: stubbed (a fulfilled stub, or a test with a mocked backend), backend (the request reaches the backend), blocked (an aborted request) or unknown; executing and skipped entries are counted apart\",\n    \"pageReach\": \"inferred potential reach, not named evidence: per route, the tests by backend class that visit a page whose page walk reaches the route; executing and skipped tests are counted apart\",\n    \"visits\": {\n      \"matched\": 0,\n      \"unmatched\": 0,\n      \"ambiguous\": 0,\n      \"unread\": 0\n    },\n    \"emails\": \"a link from an email read to a template and a sender is a static match, not proof of delivery\",\n    \"evidenceCap\": 5,\n    \"parity\": {\n      \"rule\": \"per route: an executing cypress_intercept vs an executing pw_stub of kind \\\"route\\\" (not opaque); the backend-API playwright harness (pw_request) counts toward neither side\",\n      \"opaqueStubs\": \"a pw_stub call with no URL literal at its call site — counted, never joined to a route\"\n    },\n    \"pages\": \"a web page is a screen, not an HTTP route — listed beside the routes it reaches, never inside the route index\"\n  }\n}\n",
+          "stderr": "flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 1 changed file) — run flowtrace extract --repo admin\nflowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 1 changed file) — run flowtrace extract --repo shop\n"
+        },
+        {
+          "args": [
+            "trace",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "[\n  {\n    \"key\": \"GET shop/v1/items\",\n    \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\",\n    \"reason\": \"no-declaration\"\n  }\n]\n",
+          "stderr": "flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 1 changed file) — run flowtrace extract --repo admin\nflowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 1 changed file) — run flowtrace extract --repo shop\n"
+        },
+        {
+          "args": [
+            "affected",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 4,
+          "stdout": "{\n  \"area\": \"area\",\n  \"universe\": {\n    \"source\": \"area\",\n    \"routes\": 1,\n    \"seeds\": 0\n  },\n  \"changed\": {\n    \"files\": [\n      {\n        \"repo\": \"shop\",\n        \"path\": \"src/app.ts\",\n        \"kind\": \"source\"\n      }\n    ],\n    \"counts\": {\n      \"source\": 1,\n      \"spec\": 0,\n      \"harness\": 0,\n      \"config\": 0,\n      \"generated\": 0,\n      \"excluded\": 0,\n      \"unmapped\": 0\n    }\n  },\n  \"routes\": [],\n  \"seeds\": {\n    \"affected\": 0,\n    \"universe\": 0\n  },\n  \"specs\": [],\n  \"changedSpecs\": [],\n  \"uncovered\": [],\n  \"suites\": [],\n  \"reasons\": [],\n  \"fallbacks\": [\n    {\n      \"rung\": \"stale-index\",\n      \"scope\": null,\n      \"action\": \"full-suite\",\n      \"reason\": \"flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 1 changed file) — run flowtrace extract --repo admin\"\n    },\n    {\n      \"rung\": \"stale-index\",\n      \"scope\": null,\n      \"action\": \"full-suite\",\n      \"reason\": \"flowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 1 changed file) — run flowtrace extract --repo shop\"\n    }\n  ],\n  \"fullSuite\": [],\n  \"widened\": [],\n  \"widenDropped\": [],\n  \"braked\": [],\n  \"stale\": [\n    {\n      \"message\": \"flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 1 changed file) — run flowtrace extract --repo admin\",\n      \"kind\": \"head\"\n    },\n    {\n      \"message\": \"flowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 1 changed file) — run flowtrace extract --repo shop\",\n      \"kind\": \"head\"\n    }\n  ],\n  \"exit\": 4\n}\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "check",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 4,
+          "stdout": "{\n  \"area\": \"area\",\n  \"mode\": \"compare\",\n  \"exit\": 4,\n  \"stale\": [\n    \"flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 1 changed file) — run flowtrace extract --repo admin\",\n    \"flowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 1 changed file) — run flowtrace extract --repo shop\"\n  ],\n  \"regressions\": [],\n  \"dropped\": []\n}\n",
+          "stderr": ""
+        }
+      ],
+      "unreadable": [
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"schemaVersion\": 1,\n  \"area\": \"area\",\n  \"freshness\": {\n    \"value\": \"mismatched\",\n    \"sets\": [\n      {\n        \"repo\": \"admin\",\n        \"freshness\": \"head-stale\"\n      },\n      {\n        \"repo\": \"shop\",\n        \"freshness\": \"head-stale\"\n      }\n    ]\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"repo\": null,\n      \"file\": null,\n      \"line\": null,\n      \"automation\": \"no\",\n      \"serverGate\": null\n    }\n  ]\n}\n",
+          "stderr": "flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo admin\nflowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo shop\n"
+        },
+        {
+          "args": [
+            "scope",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "scope area: 1 route — freshness: mismatched\nGET shop/v1/items — unresolved — automation: no — server-gate: none\n",
+          "stderr": "flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo admin\nflowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo shop\n"
+        },
+        {
+          "args": [
+            "cover",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 0,
+          "stdout": "{\n  \"area\": \"area\",\n  \"headline\": \"0/1 area routes with executing evidence · 0 skipped-only · 1 none · 0 seeds · 0 path · 0 disposition\",\n  \"totals\": {\n    \"routes\": 1,\n    \"observed\": 0,\n    \"skippedOnly\": 0,\n    \"none\": 1,\n    \"seeds\": 0,\n    \"seedsObserved\": 0,\n    \"seedsSkipped\": 0,\n    \"seedsNone\": 0,\n    \"seedsPath\": 0,\n    \"seedsDisposition\": 0,\n    \"untraced\": 1,\n    \"crowded\": 0,\n    \"parity\": {\n      \"cypressOnly\": 0,\n      \"playwrightOnly\": 0,\n      \"both\": 0,\n      \"neither\": 1,\n      \"opaqueStubs\": 0\n    }\n  },\n  \"realism\": {\n    \"executing\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    },\n    \"skipped\": {\n      \"stubbed\": 0,\n      \"backend\": 0,\n      \"blocked\": 0,\n      \"unknown\": 0\n    }\n  },\n  \"routes\": [\n    {\n      \"key\": \"GET shop/v1/items\",\n      \"state\": \"none\",\n      \"ref\": \"GET shop/v1/items\",\n      \"file\": null,\n      \"line\": null,\n      \"evidence\": {\n        \"intercepts\": 0,\n        \"executing\": 0,\n        \"skipped\": 0,\n        \"specs\": [],\n        \"cypressSpecs\": [],\n        \"playwrightSpecs\": [],\n        \"match\": [],\n        \"tests\": []\n      },\n      \"parity\": {\n        \"cypress\": \"none\",\n        \"playwright\": \"none\"\n      },\n      \"realism\": {\n        \"executing\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"skipped\": {\n          \"stubbed\": 0,\n          \"backend\": 0,\n          \"blocked\": 0,\n          \"unknown\": 0\n        },\n        \"entries\": []\n      },\n      \"pageReach\": {\n        \"executing\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        },\n        \"skipped\": {\n          \"real\": 0,\n          \"patched\": 0,\n          \"mocked\": 0,\n          \"unknown\": 0,\n          \"none\": 0\n        }\n      },\n      \"levels\": {\n        \"route\": {\n          \"state\": \"none\",\n          \"observed\": false,\n          \"skippedOnly\": false,\n          \"match\": []\n        },\n        \"path\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an assertion on a response field only produced on that path, a follow-up read that observes the effect, or an assertion on a push effect\",\n          \"candidates\": []\n        },\n        \"disposition\": {\n          \"state\": \"needs-reader\",\n          \"promotedBy\": \"an asserted status or body that maps to exactly one error_return, validation or guard, or a toggle set and read with the toggled assertion\",\n          \"candidates\": []\n        }\n      },\n      \"seeds\": [],\n      \"always\": [],\n      \"seedsTruncated\": 0,\n      \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\"\n    }\n  ],\n  \"pages\": [],\n  \"emails\": {\n    \"entries\": [],\n    \"outsideArea\": 0\n  },\n  \"gaps\": [],\n  \"gapGroups\": [],\n  \"specs\": [],\n  \"notes\": {\n    \"evidence\": \"per route, never per seed — an intercept proves the request, not the path through it\",\n    \"readerLevels\": [\n      \"path\",\n      \"disposition\"\n    ],\n    \"priority\": {\n      \"key\": [\n        \"level ascending\",\n        \"branch weight descending\",\n        \"sink weight descending\",\n        \"route key\"\n      ],\n      \"branch\": {\n        \"error_return\": 3,\n        \"validation\": 3,\n        \"toggle\": 2,\n        \"guard\": 1\n      },\n      \"sink\": {\n        \"db\": 3,\n        \"message\": 2,\n        \"push\": 1,\n        \"http_out\": 1\n      },\n      \"lexicographic\": true\n    },\n    \"intercepts\": {\n      \"noPath\": 0,\n      \"unmatched\": 0,\n      \"unresolvedBase\": 0,\n      \"ambiguous\": 0\n    },\n    \"realism\": \"per named evidence entry: stubbed (a fulfilled stub, or a test with a mocked backend), backend (the request reaches the backend), blocked (an aborted request) or unknown; executing and skipped entries are counted apart\",\n    \"pageReach\": \"inferred potential reach, not named evidence: per route, the tests by backend class that visit a page whose page walk reaches the route; executing and skipped tests are counted apart\",\n    \"visits\": {\n      \"matched\": 0,\n      \"unmatched\": 0,\n      \"ambiguous\": 0,\n      \"unread\": 0\n    },\n    \"emails\": \"a link from an email read to a template and a sender is a static match, not proof of delivery\",\n    \"evidenceCap\": 5,\n    \"parity\": {\n      \"rule\": \"per route: an executing cypress_intercept vs an executing pw_stub of kind \\\"route\\\" (not opaque); the backend-API playwright harness (pw_request) counts toward neither side\",\n      \"opaqueStubs\": \"a pw_stub call with no URL literal at its call site — counted, never joined to a route\"\n    },\n    \"pages\": \"a web page is a screen, not an HTTP route — listed beside the routes it reaches, never inside the route index\"\n  }\n}\n",
+          "stderr": "flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo admin\nflowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo shop\n"
+        },
+        {
+          "args": [
+            "trace",
+            "--area",
+            "area.txt"
+          ],
+          "status": 0,
+          "stdout": "[\n  {\n    \"key\": \"GET shop/v1/items\",\n    \"error\": \"no page, component, service, route, method or class matches \\\"GET shop/v1/items\\\"\",\n    \"reason\": \"no-declaration\"\n  }\n]\n",
+          "stderr": "flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo admin\nflowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo shop\n"
+        },
+        {
+          "args": [
+            "affected",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 4,
+          "stdout": "{\n  \"area\": \"area\",\n  \"universe\": {\n    \"source\": \"area\",\n    \"routes\": 1,\n    \"seeds\": 0\n  },\n  \"changed\": {\n    \"files\": [\n      {\n        \"repo\": \"shop\",\n        \"path\": \"src/app.ts\",\n        \"kind\": \"source\"\n      }\n    ],\n    \"counts\": {\n      \"source\": 1,\n      \"spec\": 0,\n      \"harness\": 0,\n      \"config\": 0,\n      \"generated\": 0,\n      \"excluded\": 0,\n      \"unmapped\": 0\n    }\n  },\n  \"routes\": [],\n  \"seeds\": {\n    \"affected\": 0,\n    \"universe\": 0\n  },\n  \"specs\": [],\n  \"changedSpecs\": [],\n  \"uncovered\": [],\n  \"suites\": [],\n  \"reasons\": [],\n  \"fallbacks\": [\n    {\n      \"rung\": \"stale-index\",\n      \"scope\": null,\n      \"action\": \"full-suite\",\n      \"reason\": \"flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo admin\"\n    },\n    {\n      \"rung\": \"stale-index\",\n      \"scope\": null,\n      \"action\": \"full-suite\",\n      \"reason\": \"flowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo shop\"\n    }\n  ],\n  \"fullSuite\": [],\n  \"widened\": [],\n  \"widenDropped\": [],\n  \"braked\": [],\n  \"stale\": [\n    {\n      \"message\": \"flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo admin\",\n      \"kind\": \"head\"\n    },\n    {\n      \"message\": \"flowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo shop\",\n      \"kind\": \"head\"\n    }\n  ],\n  \"exit\": 4\n}\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "check",
+            "--area",
+            "area.txt",
+            "--json"
+          ],
+          "status": 4,
+          "stdout": "{\n  \"area\": \"area\",\n  \"mode\": \"compare\",\n  \"exit\": 4,\n  \"stale\": [\n    \"flowtrace: facts for admin are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo admin\",\n    \"flowtrace: facts for shop are stale (extracted at ac367a5, HEAD 43579ea; 0 changed files) — run flowtrace extract --repo shop\"\n  ],\n  \"regressions\": [],\n  \"dropped\": []\n}\n",
+          "stderr": ""
+        }
+      ]
+    }
+  }
+}

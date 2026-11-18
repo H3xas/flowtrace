@@ -13,7 +13,8 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 
 import { factSetIdentity, factState } from '../lib/facts.js';
-import { CLI } from './helpers.js';
+import * as pinCases from './corpus/scoped-freshness/cases.mjs';
+import { CLI, REPO_ROOT } from './helpers.js';
 
 const CONFIG = 'scoped.config.json';
 const AREA = 'area.txt';
@@ -534,4 +535,75 @@ test('Scoped freshness AC-12: the scope is part of the fact set identity, the sn
     fileCount: legacy.fileCount,
     digest,
   }));
+});
+
+const PINS = join(REPO_ROOT, 'selftest', 'corpus', 'scoped-freshness', 'expected');
+const pinned = (name) => JSON.parse(readFileSync(join(PINS, `${name}.json`), 'utf8'));
+const atRoot = (dir, value) => JSON.parse(JSON.stringify(value).split('<ROOT>').join(dir));
+const stampOf = (dir) => Object.fromEntries(Object.entries(pinCases.factFiles(dir)).map(([name, { facts, ...header }]) => [name, header]));
+
+function pinnedFixture(t, options) {
+  const dir = pinCases.fixture(options);
+  t.after(() => pinCases.remove(dir));
+  return dir;
+}
+
+test('Scoped freshness AC-8: fact files of the base commit give its answers in every tree state', async (t) => {
+  const failing = pinCases.failingStatusGit();
+  t.after(() => pinCases.remove(failing.bin));
+  for (const [extraction, prepare] of Object.entries(pinCases.EXTRACTIONS)) {
+    const { facts, states } = pinned(extraction);
+    for (const [state, change] of Object.entries(pinCases.STATES)) {
+      await t.test(`${extraction} extraction, ${state}`, (st) => {
+        const dir = pinnedFixture(st);
+        prepare(dir);
+        pinCases.placeFacts(dir, atRoot(dir, facts));
+        change(dir);
+        for (const run of states[state].runs) {
+          assert.deepEqual({ args: run.args, ...pinCases.runVerb(CLI, dir, run.args) }, run, run.args.join(' '));
+        }
+        // A moved HEAD is behind a commit whatever the status read gives.
+        for (const run of states[state].unreadable || []) {
+          assert.deepEqual({ args: run.args, ...pinCases.runVerb(CLI, dir, run.args, { PATH: failing.PATH }) }, run, `${run.args.join(' ')}, status unreadable`);
+        }
+      });
+    }
+  }
+});
+
+test('Scoped freshness AC-10: extract stamps the HEAD, the file count and a clean tree as the base commit did', (t) => {
+  const { stamps } = pinned('extract');
+  for (const extraction of ['clean', 'dirty']) {
+    const dir = pinnedFixture(t);
+    pinCases.EXTRACTIONS[extraction](dir);
+    assert.equal(pinCases.runVerb(CLI, dir, ['extract']).status, 0);
+    const stamp = stampOf(dir);
+    for (const [name, base] of Object.entries(atRoot(dir, stamps[extraction]))) {
+      assert.equal(stamp[name].headSha, base.headSha, `${extraction} ${name} headSha`);
+      assert.equal(stamp[name].fileCount, base.fileCount, `${extraction} ${name} fileCount`);
+      if (extraction === 'clean') {
+        assert.equal(stamp[name].dirty, base.dirty, `${name} dirty`);
+        assert.equal(stamp[name].dirtyDigest, base.dirtyDigest, `${name} dirtyDigest`);
+      }
+    }
+  }
+});
+
+test('Scoped freshness AC-11: an unborn HEAD and a folder outside git stamp what the base commit stamped', (t) => {
+  const { stamps } = pinned('extract');
+  for (const [label, options] of [['unborn', { unborn: true }], ['not a repository', { repository: false }]]) {
+    const dir = pinnedFixture(t, options);
+    assert.equal(pinCases.runVerb(CLI, dir, ['extract']).status, 0);
+    assert.deepEqual(stampOf(dir), atRoot(dir, stamps[label]), label);
+  }
+});
+
+test('Scoped freshness AC-12: fact files of the base commit keep the identities the base commit gave them', (t) => {
+  const { identities } = pinned('extract');
+  const { facts } = pinned('clean');
+  const dir = pinnedFixture(t);
+  pinCases.placeFacts(dir, atRoot(dir, facts));
+  const result = pinCases.runVerb(CLI, dir, ['join', '--snapshot', 'out/snapshot.json']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(readFileSync(join(dir, 'out', 'snapshot.json'), 'utf8')).factSets, identities);
 });
