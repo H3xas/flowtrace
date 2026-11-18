@@ -138,7 +138,7 @@ test('Verb timing AC-1: one warm-up and the median of the measured runs for each
     assert.equal(doc.loadAverage[key].length, 3);
     for (const value of doc.loadAverage[key]) assert.equal(typeof value, 'number');
   }
-  assert.deepEqual(doc.corpus.map((repo) => repo.id), ['api', 'e2e', 'shopfront', 'stock']);
+  assert.deepEqual(doc.corpus.map((repo) => repo.id), ['api', 'e2e', 'shopfront', 'stock', 'mobile']);
   assert.deepEqual(doc.verbs.map((verb) => verb.command), ['--help', 'join']);
   for (const verb of doc.verbs) {
     assert.equal(typeof verb.warmup.wallMs, 'number');
@@ -163,7 +163,7 @@ test('Verb timing AC-1: one warm-up and the median of the measured runs for each
 test('Verb timing AC-2: the preload classes each child and leaves the verb output byte-identical', async (t) => {
   await t.test('git and scout children of a query verb', () => {
     const dir = tempDir(t, 'flowtrace-timing-harbor-');
-    cpSync(join(HERE, 'corpus', 'harbor-signals'), dir, { recursive: true, filter: (source) => !source.includes('/expected') });
+    cpSync(join(HERE, 'corpus', 'buoy-signals'), dir, { recursive: true, filter: (source) => !source.includes('/expected') });
     gitInit(dir);
     const stubLog = join(tempDir(t, 'flowtrace-timing-stub-'), 'stub.log');
     const gitCount = countingGit(t);
