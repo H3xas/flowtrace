@@ -507,6 +507,36 @@ test('Scoped freshness AC-11: each git state inside the scope moves the digest, 
     const checked = cli(dir, ['check', '--area', AREA, '--json'], failing.env);
     assert.equal(checked.status, 4, `check refuses facts behind HEAD: ${checked.stderr}`);
   });
+
+  await t.test('a failed status read at the same HEAD observes nothing for a set stamped dirty without the scope', () => {
+    const dir = monorepo(t);
+    write(dir, 'notes/readme.md', 'changed before extract\n');
+    extract(dir);
+    for (const repo of ['admin', 'shop']) {
+      asLegacy(dir, repo, { dirtyDigest: wholeTreeDigest(dir) });
+      const target = join(dir, 'out', 'facts', `${repo}.json`);
+      writeFileSync(target, JSON.stringify({ ...JSON.parse(readFileSync(target, 'utf8')), dirty: true }, null, 2));
+    }
+
+    // A readable status matches the stored whole-tree digest; the base compared a failed read
+    // as an empty status, which differs from a nonempty digest, so it warned and check refused.
+    const read = cli(dir, ['scope', '--area', AREA, '--json']);
+    assert.ok(JSON.parse(read.stdout).freshness.sets.every((entry) => entry.freshness === 'matching'), read.stdout);
+    const baseline = cli(dir, ['check', '--area', AREA, '--write-baseline']);
+    assert.equal(baseline.status, 0, baseline.stderr);
+
+    const failing = wrappedGit(t, { fail: 'status' });
+    const refused = cli(dir, ['scope', '--area', AREA, '--json'], failing.env);
+    assert.equal(refused.status, 0, refused.stderr);
+    assert.deepEqual(JSON.parse(refused.stdout).freshness.sets, [
+      { repo: 'admin', freshness: 'not-observed' },
+      { repo: 'shop', freshness: 'not-observed' },
+    ]);
+    assert.doesNotMatch(refused.stderr, /are stale/);
+    const checked = cli(dir, ['check', '--area', AREA, '--json'], failing.env);
+    assert.equal(checked.status, 0, `nothing observed refuses no check: ${checked.stdout}${checked.stderr}`);
+    assert.doesNotMatch(checked.stderr, /are stale/);
+  });
 });
 
 test('Scoped freshness AC-12: the scope is part of the fact set identity, the snapshot and the edge export', (t) => {
