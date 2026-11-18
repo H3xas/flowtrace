@@ -76,6 +76,7 @@ const HARBOR = { corpus: 'harbor-signals', config: 'harbor.config.json' };
 
 export const COMPLETE = [
   { name: 'truth-repository-symbol', ...DEMO, args: ['OrderRepository.SaveOrder', '--symbol'] },
+  { name: 'truth-publish-key', ...DEMO, args: ['OrderPlacedMessage', '--literal', '--repo', 'api'] },
   { name: 'demo-ambiguous', ...DEMO, args: ['OrderPlacedEvent', '--literal', '--repo', 'api'] },
   { name: 'truth-route-template', ...DEMO, args: ['/orders/v1/checkout', '--literal'] },
   { name: 'truth-body-line', corpus: 'eshoponweb', config: 'eshop.config.json', args: ['Web/Controllers/OrderController.cs:37'] },

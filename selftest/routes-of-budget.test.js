@@ -150,7 +150,11 @@ test('Routes-of budget AC-27: --time-budget takes whole seconds of at least 1 an
   assert.equal(runCli(['extract', '--config', 'gizmo.config.json'], { cwd: dir }).status, 0);
   const plain = runCli([...base, '--json'], { cwd: dir });
   assert.equal(plain.status, 0, plain.stderr);
-  for (const args of [['--time-budget', '1'], ['--time-budget=60'], ['--time-budget', '9007199254740991']]) {
+  // One second can pass before the first clock read on a loaded machine, so 1 is only parsed here.
+  const short = runCli([...base, '--json', '--time-budget', '1'], { cwd: dir });
+  assert.notEqual(short.status, 2, short.stderr);
+  assert.notEqual(short.stderr.split('\n')[0], `flowtrace: ${REFUSAL}`);
+  for (const args of [['--time-budget=60'], ['--time-budget', '9007199254740991']]) {
     const budgeted = runCli([...base, '--json', ...args], { cwd: dir });
     assert.equal(budgeted.status, 0, `${args.join(' ')}: ${budgeted.stderr}`);
     assert.equal(budgeted.stdout, plain.stdout, args.join(' '));
