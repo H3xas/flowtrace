@@ -31,10 +31,23 @@ the fact types and their fields.
 `flowtrace join` reads every fact set and matches caller-side calls to server-side routes
 by normalised template. The result, `out/flow.json`, is the *boundary* view: which routes
 have a caller, which callers name a route nothing declares, which routes nobody calls.
+A spec that names a route gives a `tests` edge: a Cypress intercept, a Playwright API
+request or a Playwright route stub, read the same way `cover` reads them. Each internal edge
+carries its `source` (`cypress`, `playwright-api` or `playwright-stub`). A stub whose URL no
+call site states (`reason: "opaque"`), a pattern with no path (`reason: "no-path"`) and a
+pattern that matches no route go to `unjoined.intercepts_without_route`.
 
 Templates on either side are normalised before comparison — a `{productId}` on the server
 and a `${id}` on the caller are the same segment. `aliases` in the configuration file
 rewrite a route prefix when a gateway serves one path under another name.
+A literal caller segment such as `users/42` also matches a `{param}` route segment, as the
+weaker match kind `parameter` ([fact-schema.md](fact-schema.md#route-match-kinds)).
+
+Only a `calls` edge, built from a `gateway_call` fact, is an app caller. A `tests` edge
+comes from a `cypress_intercept` written in a Cypress spec, a support file or a page model.
+It is test evidence that `cover` counts, and no caller list reads it. A Playwright API
+request and a Playwright route stub also give a `tests` edge, as test evidence and not as a
+caller. A route that only a test requests stays in `routes_without_caller`.
 
 ## The walk
 
@@ -56,6 +69,12 @@ When facts run out — an interface with no registration, a call into a reposito
 not extracted — the walk can consult a code index (see [scout.md](scout.md)) for one more
 hop. Without one, the node prints `unresolved`, which is an answer too.
 
+Some hops are not a plain call on an injected field. A mapper call reaches the classes that
+its map names. Work handed to a background queue hangs under one queue node. A call through a
+keyed collection reaches each implementation, and the walk marks that hop as inferred,
+because the key is known only at run time. A route that a gateway forwards walks the gateway
+stages and ends at the downstream call.
+
 ### Walking back to routes
 
 `flowtrace routes-of <point>` resolves a repository-relative `file:line`, an exact method
@@ -64,6 +83,11 @@ that fact-backed point. The membership authority is still the forward walk above
 reachability does not reinterpret the graph or add an extraction pass. It disables the normal
 depth and interface-fan-out display limits, uses no optional code-index hop, and refuses the
 whole route set if its explicit node safety budget is reached.
+
+The walk also starts at each backend entry that no route is in front of: a SignalR hub
+method, an actor message handler, or a method that the `entryPoints` configuration names. An
+entry that reaches the point is listed beside the routes. A route that reaches the point only
+through a global filter counts as well, and its witness shows the filter as a `gate` hop.
 
 One shortest witness is kept per route, every hop carrying repository-relative provenance;
 other valid paths are counted. Seeds and evidence keep their existing meanings. In particular,
@@ -138,3 +162,34 @@ affected routes that hold *no* evidence at all, at the moment of the diff.
 Widening is always a printed rung, never a silent one. If the selection is too large a
 share of the suite, if a fact set is stale, if a changed file sits under no known project,
 flowtrace refuses the narrow answer and says to run everything, with the reason on stderr.
+
+The walk runs from a route into the backend, so it never reaches a web caller. Thus a changed
+web source file that holds a `gateway_call` also selects each route of the universe that
+`join` matches the call to, with the configured aliases. The route row names the web file.
+
+`affected` reads the diff at the top level of the git checkout that holds the backend root.
+Each changed path goes to the configured repository with the longest root that holds it. A
+`web` repository whose root is in another git checkout is read there too, one read for each
+such checkout, in the same mode and with the same range text. Only a path that a `web`
+repository owns counts. If git cannot read that checkout, the reason line
+`checkout-not-read [<repo id>]: <cause>` names each `web` repository of it, and nothing else
+changes.
+
+A path under no configured root selects no route, also when the backend holds a file at the
+same relative path. It keeps each whole-suite answer of a backend file: `no-facts`,
+`config-only` for a configuration or generated file, `unindexed` for a controller file, and
+`out-of-scope` with `--dotnet-filter` for a `.cs` file. Otherwise it gets the reason line
+`unmapped: <path> — no configured root holds this path, so it selects nothing`. Two answers
+change, because each removes a false owner. A spec file under no configured root is no changed
+spec, so the run exits 3, not 0. With `--dotnet-filter`, a `.cs` file of another configured
+repository is not `out-of-scope`, because the filter reads only the backend repository.
+
+The `unindexed` rung and the `shared-dependency` lines match a changed file by its repository
+and its path, as the route walk does. So a route fact of one repository never hides a changed
+controller of another at the same relative path: that controller gets `unindexed` for its own
+repository and exit 4. A class that a file of one repository declares gives no
+`shared-dependency` line for a changed file of another. The injectors of a changed class still
+count by its name in every repository, because a library and its consumer bind and inject
+across repositories. These two answers change in each layout. They are the one exception to the
+rule that a run with the backend root at the top level of its checkout keeps its earlier
+report.

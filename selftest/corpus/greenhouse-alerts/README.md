@@ -63,7 +63,8 @@ this source alone, before anything was observed. It holds:
   mount whose element is a wrapper — has `symbol: null` and can only be found by its file and line.
 - `unknowns`: statements whose target cannot be established from source, with the reason.
 - `runs`: one `flowtrace trace` start per question, the walk flags it uses (`--depth`,
-  `--max-nodes`, `--seeds`, `--expand`, and `--from-handler <event>:<method>` to narrow a walk to
+  `--max-nodes`, `--seeds`, `--expand`, `--view dependency|source-flow`, and
+  `--from-handler <event>:<method>` to narrow a walk to
   one handler), whether its assertions are the routes or the sinks it reports, and `reach` — every
   site of that kind the source says the start reaches. A start need not be a component or a
   route: `save-thunk-by-name` starts at the action creator `Watchers.saveWatchers`, which is what
@@ -71,8 +72,8 @@ this source alone, before anything was observed. It holds:
   first resolving the page that dispatched the thunk. The three `watchers-page-*` runs start at
   the watcher page, whose name the pack declares twice — the lazy import in `ZoneRoutes.tsx` is
   the other declaration — and page-root discovery tells the two apart. `nested-page-by-name`
-  still reads `join`: the report call's whole URL is a run-time value, and the join matches it to
-  a backend route by prefix instead of leaving `report-url` unresolved.
+  reads `resolved`: the report call's whole URL is a run-time value with no path to match on, so
+  the join keeps `report-url` as an unresolved marker instead of naming a backend route.
   A component start is walked in inventory mode, which folds branches that reach no route; a
   question about a trigger that reaches nothing — a cleanup, a hook the extractor cannot read —
   passes `--expand` so those entries are still answered for.

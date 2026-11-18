@@ -8,7 +8,8 @@ suite) and a Playwright suite (`e2e`). Between them the export carries every edg
 example can join:
 
 - `calls`: the client's gateway service calling a `stock` route.
-- `tests`: the client's Cypress spec intercepting that same `stock` route.
+- `tests`: the client's Cypress spec intercepting that same `stock` route, and the Playwright
+  suite's API requests and route stubs that name an `api` route.
 - `publishes` and `consumes`: messages published and consumed inside `api`, and one
   published in `stock` and consumed in `api`.
 
@@ -24,11 +25,18 @@ example can join:
 ## What a `tests` edge claims
 
 A `tests` record's `from` end is a spec, not code: `ref` is the test's title and `file` the
-spec that declares the intercept, where a `calls` record's `from` is a service method and the
-file it is written in. It states that the spec's intercept pattern matches that route action.
-It never states that the route's interior ran: an intercept can stub the response entirely,
-and nothing in a static export observed an execution. Read it as "a spec names this route",
-not as coverage of what the route does.
+spec that holds the evidence, where a `calls` record's `from` is a service method and the
+file it is written in. A `tests` edge comes from one of three sources:
+
+- a Cypress intercept (`cy.intercept`) whose pattern matches the route action;
+- a Playwright API request (`request.get` and the other verbs) whose URL matches it;
+- a Playwright route stub (`page.route`) whose pattern matches it.
+
+The record does not name its source; the spec's file and its repository's kind tell them
+apart. A route stub outside any test, such as one in a `beforeEach` hook, has an empty
+`ref`. No `tests` edge states that the route's interior ran: an intercept or a stub can
+answer the request itself, and nothing in a static export observed an execution. Read it as
+"a spec names this route", not as coverage of what the route does.
 
 For a `web` repository the spec's `file` is relative to its configured `cypressSubpath`, not
 to the repository root: the `shopfront` spec here is `e2e/reservations.cy.ts`, which sits at
@@ -45,8 +53,10 @@ to the repository root: the `shopfront` spec here is `e2e/reservations.cy.ts`, w
 - **`provenance.factSets`**: one identity per fact set, in repository order: `repo`, `kind`,
   `generatedFrom`, the revision witness (`headSha`, `dirty`, `dirtyDigest`, `fileCount`),
   `titles` whenever the repository is configured `"titles": true` — carrying `status` `ok`
-  or `failed`, present whether or not the collector actually ran — `provider` when a facts
-  provider contributed, and `digest`, a sha1 of the facts themselves.
+  or `failed`, present whether or not the collector actually ran — `controlEvidence` when a
+  `backend` or `web` extractor wrote the call-site fields, so a set of calls that cannot be
+  placed in its body is distinguishable from one that never carried them, `provider` when a
+  facts provider contributed, and `digest`, a sha1 of the facts themselves.
   - `headSha` is always present. `null` means the facts were extracted from a root that is
     not a git checkout and carry no revision witness; it is never equal to a commit.
   - `provider` names the second producer by `producer`, `version`, `merge`, `supplied`,
@@ -54,10 +64,9 @@ to the repository root: the `shopfront` spec here is `e2e/reservations.cy.ts`, w
     never carries the file or command the facts were read from, so the same facts give the
     same id wherever the checkout sits and no filesystem path is published.
 - **`provenance.factSetsWithoutEdges`**: the repositories whose fact set is in `factSets`
-  but that no record names at either end. Here that is `e2e`: `join` builds a `tests` edge
-  from a Cypress intercept, not from a Playwright request, so the Playwright suite
-  contributes no edge and the export says so rather than leaving it to read as a witness for
-  edges it never produced.
+  but that no record names at either end, so that no fact set reads as a witness for edges it
+  never produced. Here the list is empty: the `mobile` client calls a route, and the `e2e`
+  suite's requests and stubs give `tests` edges.
 
 ## The two checks CI runs
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * flowtrace command line: extract | join | render | trace | routes-of | span | surface | skeleton |
- * cover | scope | affected | scaffold | cases | readiness | split | check | calibrate | all.
+ * flowtrace command line: extract | join | render | trace | routes-of | span | chains | surface |
+ * skeleton | cover | scope | affected | scaffold | cases | readiness | split | check | calibrate | all.
  */
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -11,16 +11,23 @@ import { fileURLToPath } from 'node:url';
 import { loadConfig } from '../lib/config.js';
 import { routeSlugFor, writeKeyedPage } from '../lib/slug.js';
 import {
-  externalLocations, fact, factsDigest, factsHeader, loadFactsProvider, mergeFacts, producerSummary, staleFactsWarnings, validateFacts,
+  externalLocations, fact, factState, factsDigest, factsHeader, loadFactsProvider, mergeFacts, producerSummary, staleFactsWarnings, validateFacts,
 } from '../lib/facts.js';
+import {
+  countWalks, frontierLines, noticeLine, requireCompleteFailures, requireCompleteLines, statusLines, walkFails, walkMark,
+  walkMarkText,
+} from '../lib/result-status.js';
 
 import * as affectedModule from '../lib/affected.js';
 import * as assertionSurfaceModule from '../lib/assertion-surface.js';
 import * as calibrateModule from '../lib/calibrate.js';
 import * as casesModule from '../lib/cases.js';
+import * as chainsModule from '../lib/chains.js';
 import * as checkModule from '../lib/check.js';
+import * as componentPagesModule from '../lib/component-pages.js';
 import * as componentSpanModule from '../lib/component-span.js';
 import * as coverModule from '../lib/cover.js';
+import * as decisionsModule from '../lib/decisions.js';
 import * as joinModule from '../lib/join.js';
 import * as joinDriftModule from '../lib/join-drift.js';
 import * as joinExportModule from '../lib/join-export.js';
@@ -42,20 +49,27 @@ import * as scoutModule from '../lib/scout.js';
 import * as skeletonModule from '../lib/skeleton.js';
 import * as spanModule from '../lib/span.js';
 import * as splitModule from '../lib/split.js';
+import { sourceFlowOf } from '../lib/source-flow.js';
+import { renderSourceFlowTrailer, sourceFlowLines, SOURCE_FLOW_LABEL } from '../lib/render-source-flow.js';
 import * as traceModule from '../lib/trace.js';
 
 import * as backendExtractor from '../lib/extract/backend.js';
+import * as emailTemplatesExtractor from '../lib/extract/email-templates.js';
 import * as mobileExtractor from '../lib/extract/mobile.js';
 import * as playwrightExtractor from '../lib/extract/playwright.js';
 import * as pwTitlesModule from '../lib/extract/pw-titles.js';
 import * as webExtractor from '../lib/extract/web.js';
+import { CONTROL_EVIDENCE_VERSION } from '../lib/control-evidence.js';
 
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const COMMANDS = new Set([
-  'extract', 'join', 'render', 'trace', 'routes-of', 'span', 'surface', 'skeleton', 'cover', 'scope',
-  'affected', 'scaffold', 'cases', 'readiness', 'split', 'check', 'calibrate', 'all',
+  'extract', 'join', 'render', 'trace', 'routes-of', 'span', 'chains', 'surface', 'skeleton', 'cover',
+  'scope', 'affected', 'decisions', 'scaffold', 'cases', 'readiness', 'split', 'check', 'calibrate', 'all',
 ]);
 const AREAS_DIR = joinPath(PACKAGE_ROOT, 'areas');
+/** The repository kinds whose extractor writes control evidence on their call facts. */
+const CONTROL_EVIDENCE_KINDS = new Set(['backend', 'web']);
+const REVS_USAGE = 'decisions requires --revs <sha>[,<sha>...]: 7 to 40 hex characters each';
 const USAGE = [
   'usage: flowtrace <command> [options]',
   '',
@@ -66,11 +80,13 @@ const USAGE = [
   '  trace     walk one start to its sinks and print the tree',
   '  routes-of list every entry route whose complete walk passes through one point',
   '  span      write one outcome-first HTML page for one entry route, for a QA reader',
+  '  chains    list every fact-backed path from a web or mobile screen to one route',
   '  surface   derive where the state one entry route changes can be read back',
   '  skeleton  emit one spec skeleton from a derived assertion surface',
   '  cover     seed-level coverage of one area, from the existing test evidence',
   '  scope     list an area\'s whole route universe, before any edit',
   '  affected  turn a diff into the specs that must run',
+  '  decisions list the units and decisions a set of revisions changed',
   '  scaffold  write a starting spec per route for the seeds no test reaches',
   '  cases     write a human-readable case sheet per route for the seeds no test reaches',
   '  readiness render an area inventory\'s readiness sheet from the existing facts',
@@ -100,9 +116,13 @@ const USAGE = [
   '  schema, stamps each one provenance: { producer, version }, and merges it with the',
   '  extraction under the configured merge mode; the header records both producers and',
   '  how they compared. An invalid record refuses the whole run and names the record.',
+  '  A C# route attribute whose argument has no single constant value keeps its route',
+  '  fact with unresolvedArgument, and extract prints one stderr warning per route with',
+  '  its file, line and argument text. Such a route never matches or joins a request.',
   '',
   'join [--snapshot <file>] [--export-edges <file>] | join --against <file> [--json]',
-  '            [--fail-on <kinds>] [--allow-skipped]',
+  '            [--fail-on <kinds>] [--allow-skipped] [--depth N] [--max-nodes N]',
+  '            [--require-complete]',
   '  Joins the fact sets in out/facts into out/flow.json. --snapshot <file> additionally',
   '  writes one portable, versioned bundle of the current fact sets, the aliases and sink',
   '  patterns the join and the walk read, and every repository identity the facts carry',
@@ -128,6 +148,17 @@ const USAGE = [
   '  boundary never compared is not honest. --allow-skipped restores the plain',
   '  exit-by-finding behaviour and is a usage error (exit 2) without --against. Without',
   '  --fail-on, "skipped" stays informational and never changes the exit code.',
+  '  A route whose walk boundary (see check) on the snapshot side differs from the one on',
+  '  the current side is skipped too. Its reason names the boundary records added and',
+  '  removed, and its seeds, effects and evidence are not compared. A route with the same',
+  '  boundary on both sides is compared and carries the walk mark. A skipped route whose',
+  '  walk stopped carries the walk mark too, and if no finding is left, the last line names',
+  '  the skipped routes that were not compared in place of "no drift". --depth N and',
+  '  --max-nodes N bound the walks of both sides. The current side reads its freshness',
+  '  against the configured repositories, as trace does. A --fail-on value with an item',
+  '  that is empty after trimming (--fail-on "", --fail-on ",", --fail-on "path,") is a',
+  '  usage error with exit 2. The message names the accepted families and kinds, and no',
+  '  snapshot is read.',
   '',
   '  --export-edges <file> additionally writes the joined cross-repo edges for a code index',
   '  to import: one record per joined edge, exactly { kind, from, to, key } with both ends',
@@ -147,21 +178,51 @@ const USAGE = [
   '  (the snapshot at schemaVersion 2, the drift report and the export at schemaVersion 1)',
   '  and may change between minor versions.',
   '',
+  '  Test evidence joins as tests edges: a Cypress intercept, a Playwright API request and',
+  '  a Playwright route stub each give one edge to the route they name, and each internal',
+  '  edge carries its source. An entry that names no route goes to intercepts_without_route',
+  '  with its source, and with reason "opaque" for an opaque stub, "no-path" for a',
+  '  pattern with no path, "unresolved-base" for a request whose first segment is a value',
+  '  the reader cannot read, or "ambiguous" with its candidates when two routes fit with',
+  '  equal rank. An intercept or stub pattern reads as a glob, segment by segment: a',
+  '  trailing * stays inside its segment and a ** takes one or more segments. A ${...} span',
+  '  is a value, not a glob: alone in its segment it meets only a route parameter, and at',
+  '  the end of literal text it stands for that route and a longer one. A Playwright',
+  '  request template is read as before.',
+  '',
   'routes-of <point> [--symbol | --literal] [--repo <id>] [--max-nodes N] [--json]',
   '  Resolves <point> as repository-relative file:line, then exact method symbol, then',
   '  an exact allowlisted literal. --symbol and --literal force one mode and never fall',
   '  back. --repo scopes point resolution only; originating routes remain cross-repository.',
+  '  A route that reaches the point only through a global filter has a witness whose',
+  '  second hop is that filter, with via "gate". The walk also starts at each backend',
+  '  entry with no route in front of it: a SignalR hub method, an actor message handler and',
+  '  each entryPoints kind of the configuration. Entries that reach the point are listed',
+  '  beside the routes, each with its kind, class, method, site and witness. The verdict',
+  '  is routes when a route reaches the point, entries when only entries do, else empty.',
   '  A resolved point with no routes exits 0. Unresolved or ambiguous input exits 2 and',
-  '  returns no route set. An incomplete forward walk exits 4 and returns no partial set.',
-  '  JSON output is deterministic and carries schemaVersion 1; neither renderer claims',
-  '  that route-level test evidence proves execution of the resolved point.',
+  '  returns no route set. An incomplete forward walk, of a route, a gate or an entry,',
+  '  exits 4 and returns no partial set. JSON output is deterministic and carries',
+  '  schemaVersion 2, with entries, entryCount and completeness.entriesWalked; neither',
+  '  renderer claims that route-level test evidence proves execution of the resolved point.',
   '',
   'trace <start> [--depth N] [--max-nodes N] [--seeds] [--graph] [--json] [--expand]',
   '            [--expand-infra] [--no-fold] [--mermaid] [--html <file>] [--unscoped]',
   '            [--from-handler <selector>] [--cover-overlay] [--specs <list|file>]',
-  'trace --area <file>',
+  '            [--view dependency|source-flow] [--require-complete]',
+  'trace --area <file> [--require-complete]',
+  '  --view picks the projection. The default, dependency, groups the calls of each body by',
+  '  callee and is not in call order; the line that opens its tree says so. source-flow prints',
+  '  each call at its own call site, in the order the source supports, marks guards, loops,',
+  '  awaits, launches and joins, and puts a call the facts cannot place in an unknown-order',
+  '  group that names the reason. A shared call collapses to its own line; --expand-infra',
+  '  prints its calls under it. It reads the call-site fields a backend or web extraction writes;',
+  '  facts from an older extraction read as unknown order until the next extract. --json adds',
+  '  the view and, under source-flow, a sourceFlow member carrying the same invocations.',
+  '  --graph and --mermaid have no source-flow view and exit 2 with it.',
   '  <start> is a mobile class or selector, a route key ("POST orders/v1/checkout"),',
-  '  a backend Class.Method, a backend class, a web component name, or a web page path',
+  '  a backend Class.Method, a backend class, a web component name, a web module-level',
+  '  function (name or Owner.name, when nothing else matches), or a web page path',
   '  ("/catalog/collections/:collectionId", or a concrete "/catalog/collections/42"). A page',
   '  path is composed from the <Route> declarations the facts record: JSX-nested routes, a',
   '  component\'s own <Routes> under the route that renders it, a route array that component',
@@ -185,6 +246,35 @@ const USAGE = [
   '  externally supplied fact is stated prints [provider]; --json and --graph nodes carry',
   '  provider: true for the same hops.',
   '',
+  '  Pages of a component: a web component start also prints one [mount] hop for each page',
+  '  that shows it, as "page <browser path>" at the file:line of its route, with the source',
+  '  of the mount. The page is the route whose element is the component, a route whose',
+  '  element holds a render of it, or a page of a component that renders it. A component',
+  '  that no route reaches prints a "no-page" hop. A render that two innermost routes hold',
+  '  prints a "page-ambiguous" hop with both route sites as candidates. --json gives the',
+  '  same pages as root.pages. These hops add no route, and the status and the exit code',
+  '  do not change.',
+  '',
+  '  Route trees: when two route trees declare the same page path, the start resolves in',
+  '  the tree that a mount declares (a root render, a router basename or repos[].mounts).',
+  '  If no tree or more than one declared tree matches, the start exits 2 with reason',
+  '  ambiguous and lists each candidate with its composed path and file:line. A page path',
+  '  start also walks each component that the element of its route holds as a child.',
+  '',
+  '  Web component walk: a request that no handler and no entry reaches is listed too. The',
+  '  facts of the component body and of render are one "body" hop. An arrow bound to a',
+  '  local name is one "arrow <name>" hop at its file:line:column. A member that nothing',
+  '  enters is one hop. An inline handler arrow prints at its arrow site, file:line:column,',
+  '  and walks only the dispatches and calls inside it. A "dispatch(c(x))" handler names',
+  '  the creator c. A creator with no effect_handler walks its own dispatches, calls and',
+  '  requests on its dispatch hop. Each nested dispatch spends one level of --depth.',
+  '',
+  '  Entries: an entry line starts with its kind word, mount, update, unmount, effect or',
+  '  event, for example "mount RegattaHeader.componentDidMount@12:3". A mobile page or',
+  '  component start lists each lifecycle hook that sends a request as a mount, update or',
+  '  unmount entry, and each template handler walks in a scope of its own. --from-handler',
+  '  lists no hook.',
+  '',
   '  Pipelines and filters: a backend loop over a step collection whose steps a DI factory',
   '  registers, a literal typeof(...) list or an injected IEnumerable<T> names is walked in',
   '  that order with no fan-out cap. Each step that can refuse the request (a stop-flag',
@@ -196,13 +286,31 @@ const USAGE = [
   '  a base controller, adds one outcome per context.Result it assigns, and a global',
   '  filter\'s seeds carry gate.shared: true. A loop whose step list, order, stop rule or',
   '  step overload the walk cannot read prints "pipeline unresolved: <reason>", adds no step',
-  '  outcome and keeps the name-sorted fan-out; the trailer counts both kinds.',
+  '  outcome and keeps the name-sorted fan-out; the trailer counts both kinds. When only the',
+  '  stop rule is unreadable, the steps are still walked in registration order. A stop can',
+  '  be a block that ends in its jump: the statements before the jump run under each step\'s',
+  '  reject, and a reject seed prints them as "before the reject". Each step after the',
+  '  first of a loop that can stop is marked conditional.',
+  '',
+  '  More hops: a Map call on an IMapper field reaches the converters, resolvers and actions',
+  '  of the matching Profile maps (via mapper). Work handed to a background queue is one',
+  '  queue node whose children are the delegate\'s calls (via queued); the queue is found',
+  '  by its cancellation-token delegate parameter or by workerPatterns.backgroundCalls. A',
+  '  call through a dictionary built from an injected IEnumerable<I> reaches the method of',
+  '  each implementation (via keyed_dispatch, inferred, marked "keyed <key> (inferred)"); a',
+  '  constant key keeps the implementations whose key property returns it. A route that a',
+  '  gateway route table forwards has one gateway hop after its action: the middleware, the',
+  '  global and the named delegating handlers, then the downstream call as an http_out sink.',
   '',
   '  --from-handler <selector> restricts a mobile walk to the subtree rooted at one',
   '  `template_handler` hop, matched by its display form ("(click) onLike()"), the',
-  '  compact "click:onLike", or the bare method name "onLike". Several handlers matching',
-  '  the selector, or none, is exit 2 — the first case lists what matched, the second',
-  '  lists every handler the walk found. Seeds, folding, --graph, --mermaid and --html all',
+  '  compact "click:onLike", or the bare method name "onLike". Each form takes an optional',
+  '  "@<line>" or "@<line>:<column>" suffix ("onLike@14") that keeps only the binding written',
+  '  at that template site; a mobile binding has no column. Any other suffix is a usage',
+  '  error. Several handlers matching the selector, or none, is exit 2 — the first case',
+  '  lists what matched, one line for each binding site, the second lists every handler the',
+  '  walk found. One handler bound at two or more sites is one node for each site, and each',
+  '  such node names its site. Seeds, folding, --graph, --mermaid and --html all',
   '  run on the narrowed walk unchanged; the default walk is untouched without the flag.',
   '',
   '  Folding: the first time a node (same repo, file, line, kind and ref) appears, it',
@@ -211,6 +319,27 @@ const USAGE = [
   '  from printing its whole subtree once per caller. On by default; --no-fold prints every',
   '  occurrence in full. The trailer names the reduction,',
   '  "folded 40 → 25 nodes", when folding actually removed something.',
+  '',
+  '  Caller gates: in the dependency view, a web or mobile call that a caller decision',
+  '  guards prints one "◇ gate" line under its hop for each gate. The line holds the',
+  '  condition text, the kind and arm, the outcome of each value (sends, skips or unknown,',
+  '  with the reason), the decision\'s file:line and its id in the form the decisions verb',
+  '  lists. A hop with more than one call site names the site of each gate and prints',
+  '  "◇ no gate" for a site no decision guards. An arm of if, else or case, a ternary arm and',
+  '  the right operand of &&, || or ?? gate a call. An if before the call whose then arm',
+  '  always returns or throws gates it too. An exit in one arm only, a break or continue, an',
+  '  exit in a try, a case an earlier clause falls into, an unparenthesized || before && and',
+  '  a call inside a parenthesized chain of the same operator, as in (a && save()) || b,',
+  '  read unknown. --json gives the node a callerGates list of { file, line, column, gates }.',
+  '  With --seeds, a "caller cases" block follows the seeds, the --html page prints it after',
+  '  the tree, and --json adds callerCases: one case per distinct gate, with the value that',
+  '  skips the call, the gates each walk path to it passes first, the later gates of the',
+  '  same site it leaves unevaluated, and the routes below each skipped call. The sites of',
+  '  one hop with different gates are alternatives of one step: "one of (A | B)" in the',
+  '  block, { anyOf: [[...], [...]] } in --json, and an ungated site is "no gate" or []. A',
+  '  case lists at most 32 paths and counts the rest in "+N more paths" and pathsTruncated.',
+  '  Gates change no seed, no stat and no other reader.',
+  '  --view source-flow, --graph and --mermaid show no gates and no caller cases.',
   '',
   '  --graph forces the code-index hop everywhere the walk would otherwise leave a',
   '  reference unresolved. Used alone, it prints one JSON object `{ nodes, edges }`',
@@ -233,6 +362,66 @@ const USAGE = [
   '  everywhere else, nothing where no test names the route. No mermaid, no SVG layout,',
   '  nothing fetched. Both may be combined with --seeds; neither may be combined with --json.',
   '',
+  '  Result status: every walk states one status beside its own fields. It holds a',
+  '  version (schemaVersion 1), traversal (complete, partial or unknown), freshness',
+  '  (matching, mismatched or unknown), evidence strength as the number of',
+  '  source-supported and inferred edges with runtime stated as not supplied, the scope it',
+  '  was asked for, the limits it ran under, the schedule it ran, one entry per place it',
+  '  stopped (reason, caller, call site, via and the remaining work the facts count, or',
+  '  null when they do not) and an identity: one sha256 over the fact-set identities, the',
+  '  start, the scope, the limits and the configuration the walk reads. The stop reasons',
+  '  are depth, node-budget, seed-cap, fan-out-cap, unresolved-target,',
+  '  unresolved-pipeline, provider-unavailable, unknown-edge-kind and external-boundary.',
+  '  A limit reason makes the traversal partial; a discovery reason with no limit beside',
+  '  it makes it unknown.',
+  '  An external-boundary stop is a call into a class that the code index answers with no',
+  '  match and that no fact of the configured repositories declares, such as a type from a',
+  '  package. Its entry names the class as target with the detail not-declared. It is a',
+  '  frontier entry with a stop count, but it does not change the traversal,',
+  '  --require-complete, the affected rung, the check and join --against boundaries or the',
+  '  notice count. A class is declared by its class site, by the derived side of a',
+  '  class_base fact and by the class of an iface_impl fact. A zero-hit lookup for a',
+  '  declared class is unresolved-target with the detail index-no-match, and a lookup the',
+  '  index did not answer stays provider-unavailable. The identity also hashes each code',
+  '  index answer that the walk and its gate walks read: the repository, the class and the',
+  '  result (the edges, a zero-hit, or the reason the index did not answer, such as "no',
+  '  scout binary configured"), in a fixed order. A walk with no code index lookup keeps',
+  '  its identity. In a route inventory, a route summary whose own nested walk stopped',
+  '  carries the walk mark in the tree, on the --html tree and as summaryWalk in --json.',
+  '  The source-flow view prints no route summary.',
+  '  The terminal output starts with the status lines before the tree. --json adds',
+  '  schemaVersion and status; --graph adds status; --mermaid prints the same lines as',
+  '  `%%` comments; --html and both span pages show them at the top. A display limit —',
+  '  folding, or the 120-node mermaid cap — carries its own notice and leaves the status',
+  '  unchanged. A component page states one entry for each unresolved arm it lists, and a',
+  '  route states the entries of each gate walk whose seeds it used, with the filter named.',
+  '  A walk the node budget stops is scheduled by call level: every call',
+  '  within the deepest level that fits is entered, and each direct call site of each',
+  '  entered method has a node or a frontier entry. A walk no limit stops keeps its bytes.',
+  '',
+  '  --require-complete (trace, trace --area, span, span --from-component, chains, check,',
+  '  affected, readiness, cover --packets, scope, surface, skeleton and join --against)',
+  '  writes the normal output first. Then it writes one stderr line for each reason, with',
+  '  the verb and the route as label, and it exits 4 when a walk that the run read is not',
+  '  complete or its freshness is not matching. Evidence strength never fails a run. A',
+  '  start, selector or usage failure keeps exit 2, and 2 comes before 4. Exit 4 comes',
+  '  before every other non-zero code of the verb, for example a check regression (1), a',
+  '  skeleton refusal (3) or a join --against skip (5). An internal error with no normal',
+  '  output keeps exit 1. Under join --against, the snapshot side counts its traversal',
+  '  only. cover without --packets, plain join, routes-of and every other verb refuse the',
+  '  flag with exit 2. Without the flag, the exit codes stay as the sections of each verb',
+  '  state. Each of these verbs prints one stderr notice when a walk that it used did not',
+  '  complete. routes-of keeps its incomplete verdict.',
+  '',
+  '  Walk mark: in check, affected, readiness, cover --packets, scope, surface, skeleton',
+  '  and join --against, each item from a walk with traversal partial or unknown carries',
+  '  "walk <traversal> (<reason> <count>, ...)" in the text and walk { traversal, stops }',
+  '  in --json. An item is a route row or record, a packet file, or the one route of',
+  '  surface and skeleton. A run in which no walk stopped prints as before. A stopped walk',
+  '  never backs a negative claim: scope prints the gate of such a route as unknown when',
+  '  its walk found no gate node, and readiness prints unknown in each of its sink cells',
+  '  with the count 0.',
+  '',
   '  --cover-overlay colours every route node by the evidence tier the same index `cover`',
   '  reads already holds for that route: `asserted` (an executing test names the route and',
   '  that test carries an assertion fact), `stubbed-only` (an executing test names it, no',
@@ -247,9 +436,12 @@ const USAGE = [
   '  file of them one per line; a bare file name or a trailing path segment matches), so a',
   '  node recolours to what that selection alone proves. Without --cover-overlay the',
   '  --mermaid drawing remains neutral, and the',
-  '  --html tree text stays byte-identical to the terminal tree either way.',
+  '  --html tree text stays byte-identical to the terminal tree either way. That text opens',
+  '  with the status lines and the frontier, then the dependency label, as the terminal prints',
+  '  them.',
   '',
   'span "<route key>" [--out <file>] [--specs <list|file>] [--verdict-facts <file>]',
+  '            [--require-complete]',
   '  Writes one self-contained HTML page for one entry route, read outcome-first for a',
   '  tester rather than line-first for an engineer. Four sections: a span map (who calls',
   '  the route, the endpoint and the services and stores that own it, its success outcomes,',
@@ -264,15 +456,21 @@ const USAGE = [
   '  seed cover lists appears exactly once and the three counts sum to that route\'s seed',
   '  count, shared-gate seeds included: a row from a global filter carries a shared-gate',
   '  mark, and the honesty strip names each pipeline the walk could not resolve, with its',
-  '  reason. A tested row names the test',
+  '  reason. A fault or reject row also lists the run-time conditions that decide it and',
+  '  that a static read cannot evaluate: a feature toggle, the gate test a pipeline makes',
+  '  of the step before it runs it, and a flag the step stores from a call, each with its',
+  '  kind, file:line and source text. A tested row names the test',
   '  by its resolved title, and by the case ids case_id facts resolve for',
-  '  it when a case-id annotation, a configured call or a same-file table row carries',
-  '  one — never by an id the tool invented.',
+  '  it when a case-id annotation, a configured call, a same-file table row or a same-file',
+  '  value the bounded reader evaluates carries one — never by an id the tool invented. A',
+  '  configured call whose id no reader resolves shows as "case id not read: <expression>",',
+  '  so the row never says it has no case id.',
   '  --out defaults to <out>/span/<route-slug>.html; --specs narrows the evidence exactly as',
   '  it does for trace --cover-overlay. Nothing is fetched and no timestamp is written, so',
   '  two runs over the same facts produce byte-identical pages. Each page states the key it',
   '  was written for, and a default name already holding another key\'s page is left alone:',
   '  the new page takes the next free name (-2, -3, ...).',
+  '  The result status stays visible, and its start file:line sits behind an expander.',
   '',
   '  --verdict-facts <file> reads cached surface_verdict facts and annotates each',
   '  observation point the assertion-surface section names outright: confirmed shows the',
@@ -282,7 +480,7 @@ const USAGE = [
   '  or verdict counts.',
   '',
   'span --from-component <name> [--file <path-substring>] [--entry <entry>] [--json]',
-  '            [--out <file>] [--specs <list|file>] [--repo <id>]',
+  '            [--out <file>] [--specs <list|file>] [--repo <id>] [--require-complete]',
   '  Resolves a web or mobile component, page or service name through the',
   '  existing chain — component → handler or method body → action_dispatch → action_def →',
   '  effect_handler → gateway_call → route — and writes one page: a header naming the',
@@ -301,6 +499,10 @@ const USAGE = [
   '  narrows the page to one of them, written as its id, its trigger (`componentDidMount`,',
   '  `useEffect`), a trigger qualified by its line (`useEffect@15`) or a handler name; a',
   '  selector matching anything other than exactly one entry is refused and lists them all.',
+  '  Under --entry, status.scope.entry holds the id of the selected entry and the scope:',
+  '  line names it. The evidence counts count only the edges of the nodes that entry',
+  '  shows, and the identity is a digest over the walk identity and the entry, on the page',
+  '  and in --json.',
   '  A trigger the extractor read but could not follow prints as an `entry-unresolved` arm.',
   '  A rendered child is the component the rendering file names: its own declaration or',
   '  lazy() binding of the tag, or the relative module it imports the tag from and the name',
@@ -317,25 +519,62 @@ const USAGE = [
   '  declares prints as a `component-unresolved` arm. Neither is entered. A tag imported',
   '  from a module outside the repository (react, react-router-dom, ...) is no arm.',
   '  --json prints the same entries, arms and reasons without the per-route sections.',
+  '  That model, schemaVersion 1, is one contract for web and mobile: the same fields with',
+  '  the same meanings on both. Its top-level fields are component, status, header, entries,',
+  '  selectedEntry, orphans, routes (each with key, arms and status), unresolved and limits.',
+  '  A reached arm, under routes, has key, via, breadcrumb, entry, file, line and route. An',
+  '  unresolved arm has reason, attempted, caller, breadcrumb, entry, file and line, and it',
+  '  can also have candidates, source, cause, continuedBy and outcome. Each breadcrumb hop',
+  '  has kind, ref and via. entry is the id of the entry that reached the arm, or null for',
+  '  an arm without entry. A breadcrumb runs in walk order from the start',
+  '  component through its entry to the request or to the node that failed. Two requests',
+  '  that one entry reaches are two arms with two breadcrumbs under one entry id. Web hop',
+  '  kinds are page, component, entry, method, store_action and route. Mobile hop kinds are',
+  '  page, component, service, class, entry, method, store_action and route.',
   '  On a mobile (Ionic) start, each template event binding of kind call is an `event`',
-  '  entry with the handler it calls, and each lifecycle hook the class itself declares is',
-  '  an entry with the hook as its trigger: ngOnInit, ngAfterContentInit, ngAfterViewInit,',
+  '  entry with the handler it calls, and each lifecycle hook the class declares is an',
+  '  entry with the hook as its trigger: ngOnInit, ngAfterContentInit, ngAfterViewInit,',
   '  ionViewWillEnter and ionViewDidEnter (mount), ngOnChanges, ngDoCheck,',
   '  ngAfterContentChecked and ngAfterViewChecked (update), ngOnDestroy, ionViewWillLeave',
-  '  and ionViewDidLeave (unmount). The chain follows this. calls, injected service calls',
-  '  and NgRx dispatch to effect, to a this.<GatewayService field>.<verb>(...) call on one',
-  '  line, also inside pipe or mergeMap. A request no entry reaches, such as one a method',
-  '  only a decorator, a subscription or an inherited hook runs, prints once as an arm',
+  '  and ionViewDidLeave (unmount). A listed hook the class inherits is an entry too, at the',
+  '  hook in the first base class up the extends chain that declares it. A base imported from',
+  '  a package gives no entry, and a relative base that resolves to no one declaration prints',
+  '  as one mobile-declaration-unresolved arm at the extends site. The chain follows this.',
+  '  calls, injected service calls, static calls on a class the file declares or imports',
+  '  and NgRx dispatch to effect, to a this.<GatewayService field>.<verb>(...) call, also',
+  '  one written over more than one line or with comments between its tokens, and also',
+  '  inside pipe or mergeMap. A request no entry reaches, such as one a method',
+  '  only a decorator or a subscription runs, prints once as an arm',
   '  without entry, and a request an entry reaches is never counted again there. A method,',
-  '  service or component node the depth or node budget cut is a walk-limit arm too. A',
-  '  gateway call written over more than one line states no fact, so its handler shows as',
-  '  an entry that reaches no route; assign and prop bindings are no entries. --out defaults to',
+  '  service or component node the depth or node budget cut is a walk-limit arm too. The',
+  '  text of a walk-limit arm names the kind of node that was cut: action, method, service,',
+  '  component, page or entry. Its JSON reason stays walk-limit.',
+  '  Assign and prop bindings are no entries. --out defaults to',
   '  <out>/span/component-<slug>.html, the slug naming the component, the file that declares',
   '  it and, under --entry, the selected entry\'s own site; a name longer than the',
   '  120-character cap ends in a digest of the whole name rather than losing that site, and',
   '  a name already holding another selection\'s page sends this one to the next free name, so',
   '  two selections never share a page; --repo scopes which component the name resolves to,',
   '  never the routes behind it.',
+  '',
+  '  An arm without entry names the code that holds it: the body of the component or',
+  '  render, an arrow bound to a local name, or a member that nothing enters, with its',
+  '  file:line, and the column of an arrow. The page prints it under the arm, and --json',
+  '  gives it as "holder" on the arm. An inline handler arrow is the entry of the requests',
+  '  inside it.',
+  '',
+  '  A mobile dependency or template owner resolves by declaration identity. When the facts',
+  '  state `source` and `imported`, the walk enters the declaration in exactly that relative',
+  '  `.ts` file whose `exports` lists the imported name. It enters the declaration\'s actual',
+  '  class name, so a local alias still reaches the class it names. A written `.ts` specifier',
+  '  names that file. An extensionless specifier names the same path with `.ts` added.',
+  '  Directory indexes, other extensions, barrels, path aliases and packages are not searched.',
+  '  Without that provenance, a declaration in the caller\'s own file wins, then a single',
+  '  declaration in the repository. A site the facts cannot prove prints as a',
+  '  `mobile-declaration-unresolved` arm at the caller or binding site, with the sorted',
+  '  candidate declaration files when more than one is possible. The walk enters nothing',
+  '  below that arm. An older fact set keeps the name-only behavior, and a fresh extraction',
+  '  adds the provenance.',
   '',
   '  A name declared in more than one file is ambiguous: with no --file, the',
   '  command exits non-zero and lists every candidate\'s declaring file so the reader can',
@@ -344,7 +583,56 @@ const USAGE = [
   '  other than exactly one. The entries, bindings and requests are then that declaration\'s',
   '  own: an entry written in another file of the same name is neither listed nor selectable.',
   '',
-  'surface "<route key>" [--json] [--hops N] [--out <file>]',
+  'chains "<route key>" [--json] [--depth N] [--max-nodes N] [--require-complete]',
+  '  Lists every fact-backed chain from a web or mobile screen down to one backend route.',
+  '  The key resolves as span resolves it, so "{id}" and "*" name the same route. The walk',
+  '  starts at each web or mobile gateway_call the join matches to the route, never at a',
+  '  Cypress or Playwright request or in a backend repository, and climbs the hop rules the',
+  '  forward component walk follows: method_call, action_dispatch with props_bind,',
+  '  effect_handler, template_handler, component_entry and the Ionic lifecycle hooks, and',
+  '  renders resolved by import path and selector. It stops at the first page on each path:',
+  '  a <Route> whose element is the component, a <Route> whose line range in the same file',
+  '  and owner holds the render (a component passed as an element prop), or an Ionic',
+  '  component with role page. A web page names the route path, its file:line and the',
+  '  browser paths composed above it, each with the source of its mount. Each chain prints',
+  '  its hops from the page down to the request, each with its fact type, repository and',
+  '  file:line. Two render paths from one page to one entry print one chain: the shortest',
+  '  render path, ties broken by file and line, and the number of render variants.',
+  '  Hop kinds: page (page_route or component), render (renders), entry (template_handler,',
+  '  component_entry or method_span), call (method_call), dispatch (action_dispatch), bind',
+  '  (props_bind), effect (effect_handler), request (gateway_call) and gap.',
+  '  A break in a chain is a gap hop with one reason, never a guess:',
+  '    template-not-resolved  the gateway_call carries resolved: false; the climb goes on',
+  '    entry-unresolved       an entry handler names more than one method body; the climb',
+  '                           goes on from its component',
+  '    no-entry               no event, hook or caller reaches a component body; the climb',
+  '                           goes on from that component',
+  '    no-caller              nothing calls a body that no component holds',
+  '    component-ambiguous    more than one file answers a render; neither is entered',
+  '    page-ambiguous         two routes with one line range hold a render',
+  '    no-page                no route and no render reaches a component',
+  '    walk-limit             the depth or the node budget stopped the climb',
+  '  An inline handler arrow is the entry of each dispatch and call inside it, so its',
+  '  requests climb to that handler, not to a no-entry gap. A no-entry gap of a dispatch',
+  '  or a call inside an arrow bound to a local name names that arrow and its file:line. A',
+  '  creator with no effect_handler climbs to each dispatch of its action, with no effect',
+  '  hop. One "dispatch(c(x))" statement states a call of c and a dispatch of c. Its two',
+  '  chains print as one chain in the dispatch form, also when the statement spans lines.',
+  '',
+  '  An entry, a call, a dispatch, a bound prop and an effect each spend one level of',
+  '  --depth; renders, pages and self calls spend none. So a chain fits --depth N when the',
+  '  forward walk from its component reaches the request at --depth N. Every hop spends one',
+  '  node of --max-nodes. The result status is the one every walk states, with scope',
+  '  to-pages, and only a walk-limit gap makes it partial. --json prints schemaVersion 1, the',
+  '  route, the status, the counts and the chains with their hops and gaps; no timestamp',
+  '  is written, so two runs over the same facts print the same bytes. Exit 0 for a result,',
+  '  "0 chains" included. A key that does not resolve to exactly one route exits 2 with one',
+  '  "reason:" line on stderr (no-declaration, ambiguous, not-a-route or the reason of a',
+  '  page lookup) and, under --json, one envelope with that reason, and prints no chains.',
+  '  --require-complete exits 4 after the normal output when the traversal is not complete',
+  '  or the freshness is not matching; 2 wins over 4.',
+  '',
+  'surface "<route key>" [--json] [--hops N] [--out <file>] [--require-complete]',
   '  Derives the assertion surface of one entry route: the stores it writes — the',
   '  synchronous leg and the processor consequences past every message it publishes — and,',
   '  for each of them, the safe-verb endpoints that read that same state back, so a test',
@@ -361,9 +649,13 @@ const USAGE = [
   '  outside the tool. --json emits { route, states, surfaces, gaps, counts, limits } with',
   '  the assertion_surface facts beside it; --out writes that fact set to a file. Nothing is',
   '  fetched and no timestamp is written, so two runs over the same facts agree byte for byte.',
+  '  If the walk of the route stopped, the status lines and one line for each frontier',
+  '  entry, in the form of the trace header, follow the first line, also with --out, and',
+  '  --json adds status. The facts that --out writes do not change.',
   '',
   'skeleton "<route key>" [--observe <template>] [--helpers <file>] [--verdict-facts <file>]',
   '            [--drafts <dir>] [--out <file>] [--json] [--hops N] [--stub]',
+  '            [--require-complete]',
   '  Emits one spec skeleton from the assertion surface of one entry route: one test per',
   '  written state, calling the route and reading that state back through an endpoint the',
   '  surface itself derived. An asynchronous leg polls the read-back, a synchronous one reads',
@@ -399,9 +691,15 @@ const USAGE = [
   '  claim unfilled. Case ids are never invented — every block carries the case-id placeholder.',
   '  --out writes the spec, --json emits the plan; nothing is fetched and no timestamp is',
   '  written, so two runs over the same surface agree byte for byte.',
+  '  A walk with frontier entries adds one parked test.fixme block for each entry,',
+  '  external-boundary included. The block names the stop reason, the target and the call',
+  '  site, and it asserts nothing. With --out, the summary line adds ", <n> stopped", and',
+  '  --json gives the number in plan.counts.stops. A walk with traversal partial or unknown',
+  '  adds the walk mark as a comment above the describe block, as plan.walk in --json, and',
+  '  at the end of the --out summary line.',
   '',
   'cover --area <file|name> [--json] [--md <out>] [--packets <dir>] [--verdicts <dir>]',
-  '            [--runtime <file>]',
+  '            [--runtime <file>] [--require-complete]',
   '  <name> resolves to areas/<name>.txt. Prints the seed coverage matrix for the area',
   '  and the gap list; --json emits the whole report, --md writes the markdown page.',
   '  --packets <dir> writes one reader packet per route with candidate tests;',
@@ -412,6 +710,33 @@ const USAGE = [
   '  Seeds from a globally registered filter count in their route\'s seeds and again, apart,',
   '  as "shared-gate" in totals and the headline; a route whose pipeline the walk could not',
   '  resolve names it with its reason, and totals count those pipelines.',
+  '  A seed that a run-time condition decides (a feature toggle, a pipeline step gate',
+  '  test, or a flag stored from a call) prints one "condition <kind> <file>:<line>',
+  '  <text>" line per condition under it, and --json gives them as its conditions.',
+  '  Only an eligible Playwright test runs: one whose pw_test eligibility is static-skip,',
+  '  environment-skip or unknown counts as skipped, and its requests and stubs with it. A',
+  '  fact set with no eligibility field keeps the skipped rule. Skip guards are read against',
+  '  testEnvironment in the configuration, never against the shell.',
+  '  A pw_request whose first path segment is an interpolation the extractor could not fold',
+  '  gives no evidence: notes.intercepts.unresolvedBase counts it, and the intercepts line',
+  '  names that count next to the requests with no path and those matching no route.',
+  '  A packet from a stopped walk carries walk { traversal, stops } as its last key, and',
+  '  its packetHash does not change. The packets line adds ", <n> from stopped walks".',
+  '  --require-complete needs --packets and holds every walk of the run.',
+  '',
+  '  Each route also carries three views that change no route state, level, evidence count',
+  '  or parity. realism gives each named evidence entry the backend class of its own test',
+  '  (real, patched, mocked, unknown or none), its handler and its reach (stubbed, backend,',
+  '  blocked or unknown), with executing and skipped entries counted apart; --json adds a',
+  '  realism total. pageReach counts, by backend class, the tests that visit a page whose',
+  '  page walk reaches the route; it is inferred, not named evidence, and notes.visits',
+  '  counts the visits that matched, matched no page, matched two or could not be read.',
+  '  emails lists the email reads whose test has named evidence on an area route or whose',
+  '  sender is on an area route walk, each linked to one template and one sender or with',
+  '  its state: linked, no-subject, no-template, ambiguous-template, no-sender or',
+  '  ambiguous-sender, an ambiguous state with its candidates; emails.outsideArea counts',
+  '  the other reads. A link is a static match, not proof of delivery. The intercepts note',
+  '  counts the patterns that two routes fit with equal rank as ambiguous.',
   '',
   '  --runtime <file> joins per-spec runtime line hits against the branch spans facts',
   '  already carry: a cobertura or lcov artifact, or a JSON manifest naming one report',
@@ -419,9 +744,13 @@ const USAGE = [
   '  matching status never can, so an outcome-symmetric guard — both arms answering the',
   '  same code — reaches level disposition with verdictSource "runtime-coverage". A hit',
   '  line is not an assertion: it proves the arm ran in that window, nothing more.',
+  '  Web and mobile decisions join the same way and are listed after the backend rows,',
+  '  so the row cap drops them first; a ternary, logical or coalesce decision reads',
+  '  undecidable once its lines ran. A web or mobile repository whose files no snapshot',
+  '  covers is skipped, with one warning when it holds decisions.',
   '  Without the flag nothing is read and the report is the byte-identical static one.',
   '',
-  'scope --area <file|name> [--json]',
+  'scope --area <file|name> [--json] [--depth N] [--max-nodes N] [--require-complete]',
   '  Lists the area\'s whole route universe before any edit, one line per route in the area',
   '  file\'s own order: the route key, its repo:file:line, "automation: yes|no" from',
   '  cover\'s own per-route executing-evidence state (yes when the route has any executing',
@@ -429,15 +758,23 @@ const USAGE = [
   '  the route\'s own cover-depth walk whose ref matches "scope.gatePatterns"',
   '  (configuration.md), a naming heuristic that defaults to Authorize, Permission, Policy,',
   '  Entitlement and Claims and both misses an unnamed check and over-reports a name that',
-  '  merely contains one of these words. --json emits { schemaVersion: 1, area, routes:',
-  '  [{key, repo, file, line, automation, serverGate}] }, deterministic and with no',
-  '  timestamp. Exit 0 the area resolved, 2 a missing or unresolvable --area, 4 facts',
-  '  behind the repository HEAD — facts that only predate an uncommitted edit at the same',
-  '  commit are noted on stderr and never gate this verb, since it reads no diff of its own.',
+  '  merely contains one of these words. The rows describe the fact snapshot, not the',
+  '  source as it stands now, so stale facts warn on stderr in both modes and, without',
+  '  --require-complete, never change the exit code. --json emits { schemaVersion: 1,',
+  '  area, freshness: { value, sets }, routes: [{key, repo, file, line, automation,',
+  '  serverGate}] }, deterministic and with no timestamp. Freshness reuses the extraction',
+  '  witnesses: value is matching, mismatched or unknown, and each set names its repo with',
+  '  matching, head-stale, worktree-stale, no-witness or not-observed.',
+  '  Exit 0 the area resolved, 2 a missing or unresolvable --area.',
+  '  A route whose walk stopped carries the walk mark, and walk in --json. If that walk',
+  '  found no gate node, server-gate is unknown, never none, also with no gate pattern',
+  '  configured. --depth N and --max-nodes N bound the route walks. Only',
+  '  --require-complete lets the freshness change the exit code: a freshness other than',
+  '  matching then exits 4, after the rows and the stale warnings.',
   '',
   'affected [--diff <range>] [--staged] [--area <file|name>] [--all-routes] [--repo <id>]',
   '            [--json] [--playwright-args] [--dotnet-filter] [--max-share F] [--hops N]',
-  '            [--member-scoped] [--nx]',
+  '            [--member-scoped] [--nx] [--require-complete]',
   '  Intersects a diff with the forward route walk and prints the specs holding evidence',
   '  for the affected routes, ranked by the strongest seed each one covers. --diff takes',
   '  anything "git diff" takes, --staged reads the index, and with neither the working',
@@ -449,6 +786,34 @@ const USAGE = [
   '  fallbacks, widened }. Affected routes holding no evidence at all are printed as',
   '  "uncovered-change" — the signal no coverage report gives at the moment of the diff.',
   '',
+  '  A changed web source file that holds a gateway call also selects each route of the',
+  '  universe that join matches the call to, with the configured aliases. The route row',
+  '  names the web file. A web repository whose root is in another git checkout is read',
+  '  there too, one read for each such checkout, with the same --diff range, the index or',
+  '  the working tree. Only a path that a web repository owns counts. If git cannot read',
+  '  that checkout, the reason line "checkout-not-read [<repo id>]: <cause>" names each web',
+  '  repository of it, and nothing else changes.',
+  '',
+  '  The diff is read at the top level of the git checkout that holds the backend root, and',
+  '  each path goes to the configured repository with the longest root that holds it. A path',
+  '  under no configured root selects no route, also when the backend holds a file at the',
+  '  same relative path. It keeps each whole-suite answer: no-facts, config-only for a',
+  '  configuration or generated file, unindexed for a controller file, and the',
+  '  --dotnet-filter out-of-scope answer for a .cs file. Otherwise it gets the reason line',
+  '  "unmapped: <path> — no configured root holds this path, so it selects nothing". Two',
+  '  answers change. A spec file under no configured root is no changed spec, so the run',
+  '  exits 3, not 0. With --dotnet-filter, a .cs file of another configured repository is',
+  '  not out-of-scope, because the filter reads only the backend repository.',
+  '',
+  '  The unindexed rung and the shared-dependency lines match a changed file by its',
+  '  repository and its path, as the route walk does. So a route fact of one repository',
+  '  never hides a changed controller of another at the same relative path: that controller',
+  '  gets unindexed for its own repository and exit 4. A class that a file of one',
+  '  repository declares gives no shared-dependency line for a changed file of another.',
+  '  The injectors of a changed class still count by its name in every repository. These',
+  '  two answers change in each layout. They are the one exception to the rule that a run',
+  '  with the backend root at the top level of its checkout keeps its earlier report.',
+  '',
   '  --dotnet-filter prints the one expression `dotnet test --filter` takes instead of a',
   '  spec list: the C# test classes whose files reference a changed (or widened) type,',
   '  as "FullyQualifiedName~A|FullyQualifiedName~B", deduplicated and sorted. The index',
@@ -458,6 +823,8 @@ const USAGE = [
   '  is how `dotnet test` is asked to run everything — printed with its reason on stderr',
   '  when an interface was braked, a changed file sits under no project of the solution,',
   '  or the selection is above --max-share (0.3 of the suite\'s classes by default here).',
+  '  A changed `.cs` file under no configured root counts as a file under no project of the',
+  '  solution.',
   '  --json carries the same answer as dotnetFilter: { classes, expression, fallback,',
   '  reason, source, suite, share, notes }.',
   '',
@@ -494,7 +861,39 @@ const USAGE = [
   '  (default 0.5) of a suite. A fact set that only predates an uncommitted edit at the',
   '  same commit is not this: it is noted on stderr and carried in --json\x27s "stale" field,',
   '  and never widens — the edit it predates is already inside the diff this run reads.',
+  '  The incomplete-walk rung selects each route of the universe whose walk stopped and',
+  '  reached no changed file, also when no code index is configured. The route carries the',
+  '  reason incomplete-walk with its stops, and the run exits 4. A complete walk that',
+  '  reached no changed file is not selected, and --max-share reads the selection after',
+  '  this rung. With --dotnet-filter, the rung is one stderr line and an entry in --json,',
+  '  and the filter, its fallbacks and its exit stay as the filter computes them.',
+  '  --require-complete exits 4 in every mode.',
   '  Exit 0 a list was produced, 3 nothing was affected, 2 usage, 1 refusal.',
+  '',
+  'decisions --revs <sha>[,<sha>...] [--repo <id>] [--json]',
+  '  Lists each unit (a method_span) that holds a line the revisions changed, and under it',
+  '  each decision (a branch_point) of the unit whose own span holds a changed line. A',
+  '  changed line is a line that "git blame" at the fact set\x27s headSha gives to one of',
+  '  the revisions, so the lines and the fact spans read the same content; the verb reads',
+  '  fact files and git only and parses no source. Each entry of --revs is 7 to 40 hex',
+  '  characters. A revision resolves in the git working tree of a configured root, and',
+  '  each root in that tree takes the changed files under it; a revision that no tree, or',
+  '  more than one, holds is refused, and --repo <id> limits the search to the tree of one',
+  '  repository. A merge revision expands to the commits of <rev>^1..<rev>. A revision',
+  '  outside the history of a repository\x27s headSha is listed as not-ancestor there.',
+  '  A decision id is <repo>:<path>:<line>:<kind>, with #2, #3 for repeats of one kind on',
+  '  one line. A changed line no unit holds is listed under "outside units"; a changed file',
+  '  the facts cannot read under "not extracted" (no-root, excluded, not-source, no-facts);',
+  '  and a line a revision added that blame no longer gives back under "unmapped"',
+  '  (changed-later, with the last commit that held it), with deletion-only hunks and',
+  '  file-gone files. A changed-later row also has replacedBy: the first commit after',
+  '  the last holder that replaced the line, and the first listed revision that holds that',
+  '  commit, or null when no listed revision holds it. The text row then adds',
+  '  "replaced by <commit> in <revision>". --json emits { schemaVersion: 1, revisions,',
+  '  repos, units, outsideUnits, notExtracted, unmapped }, with no timestamp. A fact set',
+  '  that is missing, has no headSha or is stamped dirty is refused: run extract on a clean',
+  '  checkout. A fact set with no branch_point fact prints a warning to extract again.',
+  '  Exit 0 a listing was produced, 1 refusal, 2 usage.',
   '',
   'scaffold --area <file|name> [--seed KEY ...] [--max-level L] [--out DIR] [--dry-run]',
   '            [--include-unreachable]',
@@ -556,6 +955,7 @@ const USAGE = [
   '  the emitted script is inert text until a person runs it. Exit 0 a script was written,',
   '  1 a slice failed its own check (the script still names it), 3 the diff was empty.',
   'check --area <file|name> [--baseline <file>] [--write-baseline] [--json]',
+  '            [--depth N] [--max-nodes N] [--require-complete]',
   '  Compares this run\'s `cover` totals and per-route parity for the area against a',
   '  committed baseline and fails the build on any drop. --baseline defaults to',
   '  <area>.baseline.json beside the area file; --write-baseline writes the current run',
@@ -565,6 +965,15 @@ const USAGE = [
   '  affected, check refuses on either kind of staleness: a gate compares against a',
   '  committed baseline, and a run that only predates an uncommitted edit cannot back a',
   '  regression claim any more than one behind a commit can.',
+  '  --write-baseline also writes the traversal and the walk boundary of each route. The',
+  '  boundary is one (reason, target, caller ref, gate) record for each place the walk',
+  '  stopped on a limit or a discovery reason, with no file and no line. A compare run in',
+  '  which the boundary of a route differs from the baseline exits 4 after its normal',
+  '  output, also over a regression, and names the records added and removed in the text',
+  '  and in --json. A route with the same boundary compares as before and carries the walk',
+  '  mark. A baseline whose routes carry no boundary exits 4 with one stderr line that',
+  '  names --write-baseline. Under --require-complete, --write-baseline over a stopped walk',
+  '  writes no baseline and exits 4. --depth N and --max-nodes N bound the route walks.',
   'calibrate --golden <dir> --verdicts <dir> [--json]',
   '  Pins a reader — a person, a script, an agent that writes `cover --verdicts` files —',
   '  against a golden set: one <id>.packet.json per entry beside an <id>.verdict.json',
@@ -579,7 +988,7 @@ const USAGE = [
   '  directories are all it needs. The package ships a golden set built from its worked',
   '  example under examples/demo-shop/calibration, with reference verdicts beside it.',
   '',
-  'readiness --areas <file> [--md <out>] [--json] [--repo <id>]',
+  'readiness --areas <file> [--md <out>] [--json] [--repo <id>] [--require-complete]',
   '  Turns an external area inventory into a per-area readiness sheet, entirely from',
   '  facts already on disk — no new walk beyond the ones `trace`/`cover` already do.',
   '  --areas names a file of `area,glob` rows (blank lines and `#` comments dropped; the',
@@ -592,6 +1001,13 @@ const USAGE = [
   '  is unreachable (JWT/body-gated). Cypress/Playwright coverage per route prints "n/a"',
   '  when the repositories carry no such facts at all. Prints the join rate and the unmatched',
   '  component list. --json emits the whole report; --md writes the markdown page.',
+  '  A route whose walk stopped keeps its counts, carries the walk mark, and prints',
+  '  unknown in each sink cell with the count 0. --json names those classes in',
+  '  unknownSinks beside walk. When a walk stopped, each area row and the estate row give',
+  '  a Stopped walks count, and the estate counts a route that two areas share once. A',
+  '  component whose Unreachable-only verdict rests on a stopped route walk moves to an',
+  '  Unreachable-only unknown list with the stops, and the Unreachable-only counts leave',
+  '  it out.',
 ].join('\n');
 
 class UsageError extends Error {}
@@ -654,6 +1070,7 @@ function parseArgs(argv) {
     verdicts: undefined,
     golden: undefined,
     runtime: undefined,
+    revs: undefined,
     seedKeys: [],
     maxLevel: undefined,
     out: undefined,
@@ -691,6 +1108,7 @@ function parseArgs(argv) {
     failOn: [],
     allowSkipped: false,
     check: true,
+    requireComplete: false,
   };
   const positional = [];
   for (let index = 0; index < argv.length; index += 1) {
@@ -727,6 +1145,10 @@ function parseArgs(argv) {
       options.nx = true;
     } else if (argument === '--no-check') {
       options.check = false;
+    } else if (argument === '--require-complete') {
+      options.requireComplete = true;
+    } else if (argument.startsWith('--require-complete=')) {
+      throw new UsageError('--require-complete takes no value');
     } else if (argument === '--max-specs' || argument.startsWith('--max-specs=')) {
       const value = argument.startsWith('--max-specs=') ? argument.slice('--max-specs='.length) : argv[++index];
       const parsed = Number(value);
@@ -826,6 +1248,8 @@ function parseArgs(argv) {
     } else if (argument === '--from-handler' || argument.startsWith('--from-handler=')) {
       const value = argument.startsWith('--from-handler=') ? argument.slice('--from-handler='.length) : argv[++index];
       if (value === undefined || value.startsWith('-')) throw new UsageError('--from-handler requires a selector');
+      const parsedSelector = traceModule.parseHandlerSelector(value);
+      if (parsedSelector.error) throw new UsageError(parsedSelector.error);
       options.fromHandler = value;
     } else if (argument === '--from-component' || argument.startsWith('--from-component=')) {
       const value = argument.startsWith('--from-component=') ? argument.slice('--from-component='.length) : argv[++index];
@@ -877,6 +1301,10 @@ function parseArgs(argv) {
       const value = argument.startsWith('--max-level=') ? argument.slice('--max-level='.length) : argv[++index];
       if (value === undefined || value.startsWith('-')) throw new UsageError('--max-level requires a level');
       options.maxLevel = value;
+    } else if (argument === '--view' || argument.startsWith('--view=')) {
+      const value = argument.startsWith('--view=') ? argument.slice('--view='.length) : argv[++index];
+      if (value === undefined || value.startsWith('-')) throw new UsageError('--view takes dependency or source-flow');
+      options.view = value;
     } else if (argument === '--out' || argument.startsWith('--out=')) {
       const value = argument.startsWith('--out=') ? argument.slice('--out='.length) : argv[++index];
       if (value === undefined || value.startsWith('-')) throw new UsageError('--out requires a path');
@@ -895,6 +1323,12 @@ function parseArgs(argv) {
         throw new UsageError('--runtime requires a coverage artifact or manifest');
       }
       options.runtime = value;
+    } else if (argument === '--revs' || argument.startsWith('--revs=')) {
+      // A missing value is refused with the same message as a malformed one, after parsing.
+      let value = argument.startsWith('--revs=') ? argument.slice('--revs='.length) : argv[index + 1];
+      if (argument === '--revs' && (value === undefined || value.startsWith('-'))) value = '';
+      else if (argument === '--revs') index += 1;
+      options.revs = value;
     } else if (argument === '--repo' || argument === '--config') {
       const value = argv[index + 1];
       if (value === undefined || value.startsWith('-')) {
@@ -918,6 +1352,7 @@ function parseArgs(argv) {
     options.command === 'trace' ||
     options.command === 'routes-of' ||
     options.command === 'span' ||
+    options.command === 'chains' ||
     options.command === 'surface' ||
     options.command === 'skeleton'
   ) {
@@ -939,6 +1374,7 @@ const EXTRACTORS = {
   mobile: mobileExtractor,
   playwright: playwrightExtractor,
   web: webExtractor,
+  'email-templates': emailTemplatesExtractor,
 };
 
 function loadExtractor(repo) {
@@ -995,6 +1431,46 @@ function sliceCheck(config, options, source) {
  * script's default target is outside every configured checkout, the boundary `scaffold`
  * and `cases` already hold for their own output.
  */
+/** The commands whose answer rests on walks, and so can be held to a complete one. */
+function takesRequireComplete(options) {
+  switch (options.command) {
+    case 'trace':
+    case 'span':
+    case 'chains':
+    case 'check':
+    case 'affected':
+    case 'readiness':
+    case 'scope':
+    case 'surface':
+    case 'skeleton':
+      return true;
+    case 'cover':
+      return Boolean(options.packets);
+    case 'join':
+      return Boolean(options.against);
+    default:
+      return false;
+  }
+}
+
+/** The walk label `--require-complete` names: the verb and the route key. */
+function walkLabel(verb) {
+  return (status, sets, start) =>
+    `${verb} ${typeof start === 'string' ? start : status.scope && status.scope.start ? status.scope.start.ref : '-'}`;
+}
+
+/**
+ * After a verb wrote its normal output: under `--require-complete`, one stderr line per
+ * reason of each stopped walk it read, and exit 4 in place of every other non-zero code
+ * but a usage error.
+ */
+function requireCompleteExit(options, code, walks, { traversalOnly = false } = {}) {
+  if (!options.requireComplete || code === 2) return code;
+  const lines = requireCompleteFailures(walks, { traversalOnly });
+  for (const line of lines) process.stderr.write(`${line}\n`);
+  return lines.length > 0 ? 4 : code;
+}
+
 async function runSplit(config, options) {
   const { assertOutsideRepos, changedStats, renderSplit, split } = splitModule;
   const source = diffSourceRepo(config, options.repo);
@@ -1068,6 +1544,41 @@ async function runCheck(config, options) {
   const { trace } = traceModule;
   const scout = createScoutFor(config);
   const keys = readAreaKeys(readFileSync(area.file, 'utf8'));
+  // The walk counter is made inside each pass: a counter shared by the passes would also
+  // count the walks of the passes whose answer is thrown away.
+  let counts = null;
+  let walks = [];
+  const finish = (code) => {
+    const notice = noticeLine('check', counts);
+    if (notice) warn(notice);
+    if (report && report.reason === checkModule.BASELINE_WITHOUT_BOUNDARY) {
+      warn(
+        `flowtrace: check: the baseline at ${display(baselinePath)} was written before route walk boundaries; ` +
+          `run flowtrace check --area ${area.name} --write-baseline`,
+      );
+    }
+    return requireCompleteExit(options, code, walks);
+  };
+  const checkPass = (lookups, mode) => {
+    const counted = countWalks(trace, walkLabel('check'));
+    const passReport = check(factSets, {
+      area: area.name,
+      keys,
+      aliases: config.aliases,
+      traceOptions: {
+        depth: options.depth,
+        maxNodes: options.maxNodes,
+        aliases: config.aliases,
+        sinks: config.sinks,
+        repos: config.repos,
+        outbound: lookups.outbound,
+      },
+      trace: counted,
+      repos: config.repos,
+      ...mode,
+    });
+    return { passReport, passCounts: counted.counts, passWalks: counted.walks };
+  };
   const baselinePath = resolveBaselinePath(area, options.baseline);
 
   let report;
@@ -1083,47 +1594,25 @@ async function runCheck(config, options) {
         dropped: [],
       };
     } else {
-      report = await scout.passes((lookups) => check(factSets, {
-        area: area.name,
-        keys,
-        aliases: config.aliases,
-        traceOptions: {
-          aliases: config.aliases,
-          sinks: config.sinks,
-          repos: config.repos,
-          outbound: lookups.outbound,
-        },
-        trace,
-        repos: config.repos,
-        baseline,
-      }));
+      ({ passReport: report, passCounts: counts, passWalks: walks } = await scout.passes((lookups) => checkPass(lookups, { baseline })));
     }
   }
   if (options.writeBaseline) {
-    report = await scout.passes((lookups) => check(factSets, {
-      area: area.name,
-      keys,
-      aliases: config.aliases,
-      traceOptions: {
-        aliases: config.aliases,
-        sinks: config.sinks,
-        repos: config.repos,
-        outbound: lookups.outbound,
-      },
-      trace,
-      repos: config.repos,
-      writeBaseline: true,
-    }));
-    if (report.exit === 0) writeJson(baselinePath, report.baseline);
+    ({ passReport: report, passCounts: counts, passWalks: walks } = await scout.passes((lookups) => checkPass(lookups, { writeBaseline: true })));
+    // A baseline held to a complete walk is never written over a stopped one.
+    if (report.exit === 0 && options.requireComplete && requireCompleteFailures(walks).length > 0) {
+      report.baselineRefused = true;
+    }
+    if (report.exit === 0 && !report.baselineRefused) writeJson(baselinePath, report.baseline);
   }
 
   if (options.json) {
     log(JSON.stringify(report, null, 2));
-    return report.exit;
+    return finish(report.exit);
   }
   log(renderCheck(report));
-  if (options.writeBaseline && report.exit === 0) log(`baseline -> ${display(baselinePath)}`);
-  return report.exit;
+  if (options.writeBaseline && report.exit === 0 && !report.baselineRefused) log(`baseline -> ${display(baselinePath)}`);
+  return finish(report.exit);
 }
 
 /**
@@ -1171,15 +1660,30 @@ async function runExtract(config, repoFilter) {
       cypress: repo.cypress,
       srcSubpath: repo.srcSubpath,
       cypressSubpath: repo.cypressSubpath,
+      httpClients: repo.httpClients,
       caseIdCalls: config.caseId ? config.caseId.calls : [],
+      testEnvironment: config.testEnvironment || null,
       backendCalls: config.backend,
+      email: config.email,
+      templates: repo.templates,
       workerPatterns: config.workerPatterns,
+      entryPoints: config.entryPoints,
     });
     let count;
     try {
       count = validateFacts(facts);
     } catch (error) {
       throw new Error(`repo "${repo.id}": ${error.message}`);
+    }
+    // A route kept with an argument the extractor could not read matches no request, so its
+    // site is said once here rather than discovered later as a route nothing reaches.
+    const unresolved = new Set();
+    for (const item of facts) {
+      if (item.type !== 'route' || !item.unresolvedArgument) continue;
+      const site = `${item.file}:${item.unresolvedArgument.line}: unresolved route argument ${item.unresolvedArgument.text}`;
+      if (unresolved.has(site)) continue;
+      unresolved.add(site);
+      warn(`flowtrace: extract ${repo.id}: ${site}`);
     }
     // Title enrichment is opt-in per playwright repository and never fatal: a collector
     // that cannot run leaves the facts as they are, says why on stderr, and records the
@@ -1193,7 +1697,7 @@ async function runExtract(config, repoFilter) {
         // the count of refused files is carried too: without it a suite whose listing no
         // longer lines up with its source reads exactly like a suite with no titles.
         const refusals = [];
-        const extra = pwTitlesModule.titleFacts(facts, collected.titlesByLine, refusals, config.caseId ? config.caseId.calls : []);
+        const extra = pwTitlesModule.titleFacts(facts, collected.titlesByLine, refusals, config.caseId ? config.caseId.calls : [], { root: repo.root });
         facts.push(...extra);
         titles = { status: 'ok', facts: extra.length, refused: refusals.length };
         titleNote = `, ${plural(extra.length, 'title')}`;
@@ -1245,6 +1749,7 @@ async function runExtract(config, repoFilter) {
       target,
       factsHeader({
         repo: repo.id, kind: repo.kind, root: repo.root, generatedFrom: `flowtrace ${version()}`, facts, titles, provider,
+        controlEvidence: CONTROL_EVIDENCE_KINDS.has(repo.kind) ? CONTROL_EVIDENCE_VERSION : undefined,
       }),
     );
     log(`extract ${repo.id} (${repo.kind}): ${countNote}${titleNote} -> ${display(target)}`);
@@ -1279,6 +1784,7 @@ function loadFactSets(config) {
       generatedFrom: parsed.generatedFrom,
       provider: parsed.provider,
       titles: parsed.titles,
+      controlEvidence: parsed.controlEvidence,
     };
   });
 }
@@ -1352,6 +1858,21 @@ async function runJoinAgainst(config, options, factSets) {
     return usage(error.message);
   }
   warnStaleFacts(factSets, config.repos);
+  const counted = countWalks(traceModule.trace);
+  const snapshotWalks = countWalks(counted, walkLabel('join --against snapshot'));
+  const currentWalks = countWalks(counted, walkLabel('join --against current'));
+  const finish = (code) => {
+    const notice = noticeLine('join --against', counted.counts);
+    if (notice) warn(notice);
+    if (!options.requireComplete || code === 2) return code;
+    // The snapshot side trails the code by design, so only its traversal is judged.
+    const lines = [
+      ...requireCompleteFailures(snapshotWalks.walks, { traversalOnly: true }),
+      ...requireCompleteFailures(currentWalks.walks),
+    ];
+    for (const line of lines) process.stderr.write(`${line}\n`);
+    return lines.length > 0 ? 4 : code;
+  };
   const source = resolve(options.against);
   let snapshot;
   try {
@@ -1365,12 +1886,20 @@ async function runJoinAgainst(config, options, factSets) {
   } catch (error) {
     if (!(error instanceof SnapshotError)) throw error;
     process.stderr.write(`flowtrace: ${error.message}\n`);
-    return 4;
+    return finish(4);
   }
   const report = driftOf(
     snapshot,
     { tool: toolIdentity(), factSets },
-    { aliases: config.aliases, sinks: config.sinks },
+    {
+      aliases: config.aliases,
+      sinks: config.sinks,
+      depth: options.depth,
+      maxNodes: options.maxNodes,
+      repos: config.repos,
+      traceSnapshot: snapshotWalks,
+      traceCurrent: currentWalks,
+    },
   );
   if (options.json) log(JSON.stringify(report, null, 2));
   else log(renderDrift(report, { snapshotName: display(source) }));
@@ -1387,14 +1916,14 @@ async function runJoinAgainst(config, options, factSets) {
       `flowtrace: ${plural(report.skipped.length, 'route')} skipped and never compared; ` +
         're-run with --allow-skipped to gate on findings alone',
     );
-    return 5;
+    return finish(5);
   }
   const failing = failingFindings(report, failOn);
   if (failing.length > 0) {
     warn(`flowtrace: ${plural(failing.length, 'finding')} selected by --fail-on`);
-    return 1;
+    return finish(1);
   }
-  return 0;
+  return finish(0);
 }
 
 function loadFlow(config) {
@@ -1442,6 +1971,7 @@ function traceNodeFields(node) {
   for (const field of [
     'sink',
     'unresolved',
+    'candidates',
     'cycle',
     'leaf',
     'graph',
@@ -1472,6 +2002,7 @@ function traceNodeFields(node) {
     'attach',
     'event',
     'entry',
+    'site',
     'endLine',
     'methods',
     'methodDepth',
@@ -1490,9 +2021,29 @@ function traceNodeFields(node) {
     'rejectForm',
     'statusReason',
     'statusVia',
+    'pages',
+    'pageGap',
+    'holder',
+    'inline',
+    'conditional',
+    'keyed',
+    'queueRule',
+    'upstream',
+    'downstream',
   ]) {
     if (node[field] !== undefined) record[field] = node[field];
   }
+  // Only an arrow site carries a column, the one place where two handlers share a line.
+  if ((node.inline || node.holder === 'arrow') && Number.isInteger(node.column)) record.column = node.column;
+  // A route summary's counts are only as complete as the nested walk that made them.
+  const summaryWalk = node.summary ? walkMark(node.summary.walk) : null;
+  if (summaryWalk) record.summaryWalk = summaryWalk;
+  return record;
+}
+
+/** The source-flow projection prints no route summary, so its nodes carry no summary mark. */
+function sourceFlowNodeFields(node) {
+  const { summaryWalk, ...record } = traceNodeFields(node);
   return record;
 }
 
@@ -1508,12 +2059,14 @@ function traceNode(node) {
  */
 function componentSpanJson(model) {
   return {
+    schemaVersion: 1,
     component: model.component,
+    status: model.status,
     header: model.header,
     entries: model.entries,
     selectedEntry: model.selectedEntry,
     orphans: model.orphans,
-    routes: model.routes.map((entry) => ({ key: entry.key, arms: entry.arms })),
+    routes: model.routes.map((entry) => ({ key: entry.key, arms: entry.arms, status: entry.model.status })),
     unresolved: model.unresolved,
     limits: model.limits,
   };
@@ -1527,21 +2080,41 @@ const INVENTORY_KINDS = new Set(['page', 'component', 'service']);
  * false` (`--no-fold`) returns the graph exactly as the walk produced it, one full
  * record per node, matching the unfolded shape byte for byte.
  */
-function traceResult(result, options, foldedGraph) {
-  const graph = foldedGraph(result, { fold: options.fold !== false, nodeFields: traceNodeFields });
+function traceResult(result, options, foldedGraph, sourceFlow = null, view = 'dependency') {
+  const nodeFields = view === 'source-flow' ? sourceFlowNodeFields : traceNodeFields;
+  const graph = foldedGraph(result, { fold: options.fold !== false, nodeFields });
+  const stubs = graph.nodes.filter((node) => node.kind === undefined).length;
+  // A gate belongs to the hop, so a folded stub of a gated hop carries it too.
+  const gated = result.callerGates instanceof Map ? result.callerGates : new Map();
+  const nodes = graph.nodes.map((node) => (gated.has(node.id) ? { ...node, callerGates: gated.get(node.id) } : node));
   return {
+    schemaVersion: 1,
+    view,
     root: traceNode(result.root),
-    nodes: graph.nodes,
+    nodes,
     edges: graph.edges,
     sinks: result.sinks.map(traceNode),
     branches: result.branches.map(traceNode),
     seeds: result.seeds,
     seedsTruncated: result.seedsTruncated,
+    ...(result.callerCases ? { callerCases: result.callerCases } : {}),
     stats: result.stats,
+    ...(sourceFlow ? { sourceFlow } : {}),
+    ...(result.status ? { status: result.status } : {}),
+    ...(stubs > 0 ? { display: { fold: { stubs } } } : {}),
   };
 }
 
 async function runTrace(config, options) {
+  const view = options.view === undefined ? 'dependency' : options.view;
+  if (view !== 'dependency' && view !== 'source-flow') {
+    process.stderr.write('flowtrace: --view takes dependency or source-flow\n');
+    return 2;
+  }
+  if (view === 'source-flow' && (options.graph || options.mermaid)) {
+    process.stderr.write('flowtrace: --view source-flow cannot combine with --graph or --mermaid\n');
+    return 2;
+  }
   if ((options.html || options.mermaid) && options.json) {
     process.stderr.write('flowtrace: --html and --mermaid cannot combine with --json\n');
     return 2;
@@ -1555,10 +2128,18 @@ async function runTrace(config, options) {
     return 2;
   }
   const factSets = loadFactSets(config);
-  warnStaleFacts(factSets, config.repos);
+  const facts = factState(factSets, config.repos);
+  for (const warning of facts.warnings) warn(warning.message);
   const { trace, resolveStart } = traceModule;
   const { renderTree, colorEnabled, foldedGraph } = renderTreeModule;
   const scout = createScoutFor(config);
+  // A failed walk writes its ordinary output first, then the reasons, then exit 4. A start
+  // or usage failure keeps exit 2, which wins over 4.
+  const finish = (walked, label = null) => {
+    if (!options.requireComplete || !walked.status || !walkFails(walked.status)) return 0;
+    for (const line of requireCompleteLines(walked.status, label)) process.stderr.write(`${line}\n`);
+    return 4;
+  };
   const areaKeys = options.area
     ? readFileSync(options.area, 'utf8')
       .split('\n')
@@ -1585,18 +2166,28 @@ async function runTrace(config, options) {
       consumerEntryMethods: config.workerPatterns.consumerEntryMethods,
       repos: config.repos,
       outbound: lookups.outbound,
+      recordCalls: view === 'source-flow',
+      callerGates: view === 'dependency',
+      freshness: { value: facts.value, sets: facts.sets },
     };
     if (areaKeys) {
-      return {
-        area: areaKeys.map((key) => {
-          const walked = trace(factSets, key, { ...shared, seeds: true });
-          if (walked.candidates) return { key, error: 'ambiguous start', reason: 'ambiguous', candidates: walked.candidates };
-          if (walked.error) return { key, error: walked.error, reason: walked.reason, ...(walked.frontier ? { frontier: walked.frontier } : {}) };
-          markProviderHops(walked, factSets);
-          return { key, ...traceResult(walked, options, foldedGraph) };
-        }),
-      };
+      const walks = [];
+      const area = areaKeys.map((key) => {
+        const walked = trace(factSets, key, { ...shared, seeds: true });
+        walks.push({ key, walked });
+        if (walked.candidates) return { key, error: 'ambiguous start', reason: 'ambiguous', candidates: walked.candidates };
+        if (walked.error) return { key, error: walked.error, reason: walked.reason, ...(walked.frontier ? { frontier: walked.frontier } : {}) };
+        markProviderHops(walked, factSets);
+        const sourceFlow = view === 'source-flow' ? sourceFlowOf(walked, { factSets }) : null;
+        return { key, ...traceResult(walked, options, foldedGraph, sourceFlow, view) };
+      });
+      return { area, walks };
     }
+    // The pages of a start named by its component; a URL start already states its page.
+    const pages =
+      options.fromHandler || resolved.node.mount
+        ? null
+        : componentPagesModule.pagesOf(factSets, resolved.node, { index: resolved.index, repos: config.repos });
     const walked = trace(factSets, options.start, {
       ...shared,
       index: resolved.index,
@@ -1604,12 +2195,22 @@ async function runTrace(config, options) {
       seeds: options.seeds,
       inventory,
       fromHandler: options.fromHandler,
+      mobileEntries: !options.fromHandler,
+      pages,
     });
     markProviderHops(walked, factSets);
     return { result: walked };
   });
   if (outcome.area) {
     log(JSON.stringify(outcome.area, null, 2));
+    if (!options.requireComplete) return 0;
+    for (const { key, walked } of outcome.walks) {
+      if (walked.status && walkFails(walked.status)) {
+        for (const line of requireCompleteLines(walked.status, key)) process.stderr.write(`${line}\n`);
+      }
+    }
+    if (outcome.walks.some(({ walked }) => walked.error || walked.candidates)) return 2;
+    if (outcome.walks.some(({ walked }) => walked.status && walkFails(walked.status))) return 4;
     return 0;
   }
   const result = outcome.result;
@@ -1629,8 +2230,9 @@ async function runTrace(config, options) {
     return 2;
   }
   if (options.json) {
-    log(JSON.stringify(traceResult(result, options, foldedGraph), null, 2));
-    return 0;
+    const sourceFlow = view === 'source-flow' ? sourceFlowOf(result, { factSets }) : null;
+    log(JSON.stringify(traceResult(result, options, foldedGraph, sourceFlow, view), null, 2));
+    return finish(result);
   }
   if (options.html || options.mermaid) {
     const { buildCoverOverlay } = renderGraphModule;
@@ -1650,12 +2252,14 @@ async function runTrace(config, options) {
     if (options.mermaid) {
       const { renderMermaid } = renderGraphModule;
       const graph = foldedGraph(result, { fold: options.fold !== false, nodeFields: traceNodeFields });
-      log(renderMermaid(graph, { coverOverlay }));
+      const stubs = graph.nodes.filter((node) => node.kind === undefined).length;
+      log(renderMermaid(graph, { coverOverlay, status: result.status, foldStubs: stubs }));
     }
     if (options.html) {
       const { renderTreeHtml } = renderTreeHtmlModule;
       const target = resolve(options.html);
       mkdirSync(dirname(target), { recursive: true });
+      const sourceFlow = view === 'source-flow' ? sourceFlowOf(result, { factSets }) : null;
       writeFileSync(
         target,
         renderTreeHtml(result, {
@@ -1664,17 +2268,46 @@ async function runTrace(config, options) {
           coverOverlay,
           expandInfra: options.expandInfra,
           fold: options.fold !== false,
+          sourceFlow,
         }),
       );
       log(`html -> ${display(target)}`);
     }
-    return 0;
+    return finish(result);
   }
   if (options.graph) {
     const graph = foldedGraph(result, { fold: options.fold !== false, nodeFields: traceNodeFields });
     const edges = graph.edges.map((edge) => ({ from: edge.from, to: edge.to, via: edge.via }));
-    log(JSON.stringify({ nodes: graph.nodes, edges }, null, 2));
-    return 0;
+    const stubs = graph.nodes.filter((node) => node.kind === undefined).length;
+    log(
+      JSON.stringify(
+        {
+          nodes: graph.nodes,
+          edges,
+          ...(result.status ? { status: result.status } : {}),
+          ...(stubs > 0 ? { display: { fold: { stubs } } } : {}),
+        },
+        null,
+        2,
+      ),
+    );
+    return finish(result);
+  }
+  if (view === 'source-flow') {
+    const sourceFlow = sourceFlowOf(result, { factSets });
+    const lines = [
+      ...renderTreeModule.statusHeaderLines(result.status),
+      SOURCE_FLOW_LABEL,
+      ...sourceFlowLines(sourceFlow, { expandInfra: options.expandInfra }).map((line) => line.text),
+      '',
+    ];
+    if (options.seeds) {
+      lines.push(renderTreeModule.renderSeeds(result, { color: colorEnabled() }));
+      lines.push('');
+    }
+    lines.push(renderSourceFlowTrailer(sourceFlow));
+    log(lines.join('\n'));
+    return finish(result);
   }
   log(
     renderTree(result, {
@@ -1684,12 +2317,13 @@ async function runTrace(config, options) {
       fold: options.fold !== false,
     }),
   );
-  return 0;
+  return finish(result);
 }
 
 /**
  * One failed start in the shape every output shares, so text, `--json` and `--html` state the
- * same reason: `no-declaration`, `missing-mount`, `unsupported-expression` or `ambiguous`.
+ * same reason: `no-declaration`, `missing-mount`, `unsupported-expression` or `ambiguous`, and
+ * `not-a-route` for a `chains` key that names something other than a route.
  */
 function lookupFailure(start, resolved) {
   if (resolved.candidates) {
@@ -1779,15 +2413,42 @@ async function runRoutesOf(config, options) {
 }
 
 /**
+ * Every chain from a screen to one route. A key that is not exactly one route is refused the
+ * way a trace start is, before any walk, so its exit 2 always wins over `--require-complete`.
+ */
+async function runChains(config, options) {
+  const factSets = loadFactSets(config);
+  const facts = factState(factSets, config.repos);
+  for (const warning of facts.warnings) warn(warning.message);
+  const model = chainsModule.routeChains(factSets, options.start, {
+    depth: options.depth,
+    maxNodes: options.maxNodes,
+    aliases: config.aliases,
+    repos: config.repos,
+    freshness: { value: facts.value, sets: facts.sets },
+  });
+  if (model.error || model.candidates) {
+    return reportLookupFailure({ ...options, html: undefined }, lookupFailure(options.start, model));
+  }
+  log(options.json ? JSON.stringify(model, null, 2) : chainsModule.renderChains(model));
+  if (options.requireComplete && walkFails(model.status)) {
+    for (const line of requireCompleteLines(model.status)) process.stderr.write(`${line}\n`);
+    return 4;
+  }
+  return 0;
+}
+
+/**
  * One route, one page. `span` reads the same facts every other verb reads and writes a
  * file — there is no terminal form to compose `--graph`, `--json` or `--seeds` onto, which
  * is why it is a verb rather than a flag on `trace`.
  */
 async function runSpan(config, options) {
   const factSets = loadFactSets(config);
-  warnStaleFacts(factSets, config.repos);
+  const facts = factState(factSets, config.repos);
+  for (const warning of facts.warnings) warn(warning.message);
   if (options.fromComponent) {
-    return runComponentSpan(config, options, factSets);
+    return runComponentSpan(config, options, factSets, facts);
   }
   const { span } = spanModule;
   const { renderSpanHtml } = renderSpanHtmlModule;
@@ -1814,6 +2475,7 @@ async function runSpan(config, options) {
       consumerEntryMethods: config.workerPatterns.consumerEntryMethods,
       repos: config.repos,
       outbound: lookups.outbound,
+      freshness: { value: facts.value, sets: facts.sets },
     },
   }));
   if (model.error) {
@@ -1832,6 +2494,10 @@ async function runSpan(config, options) {
       `${counts['inherited-only']} inherited-only, ${counts.untested} untested ` +
       `(reconciles with cover: ${model.reconcile.ledgerRows}/${model.reconcile.coverSeeds} seeds) -> ${display(target)}`,
   );
+  if (options.requireComplete && model.status && walkFails(model.status)) {
+    for (const line of requireCompleteLines(model.status)) process.stderr.write(`${line}\n`);
+    return 4;
+  }
   return 0;
 }
 
@@ -1859,7 +2525,7 @@ function writeSpanPage(config, options, model, page) {
   return writeKeyedPage(resolve(joinPath(config.out, 'span')), model.slug, '.html', model.pageKey, page);
 }
 
-async function runComponentSpan(config, options, factSets) {
+async function runComponentSpan(config, options, factSets, facts) {
   const { componentSpan } = componentSpanModule;
   const { renderComponentSpanHtml } = renderComponentSpanHtmlModule;
   const scout = createScoutFor(config);
@@ -1879,6 +2545,7 @@ async function runComponentSpan(config, options, factSets) {
       consumerEntryMethods: config.workerPatterns.consumerEntryMethods,
       repos: config.repos,
       outbound: lookups.outbound,
+      freshness: { value: facts.value, sets: facts.sets },
     },
   }));
   if (model.error) {
@@ -1893,9 +2560,25 @@ async function runComponentSpan(config, options, factSets) {
   for (const token of unmatched) {
     process.stderr.write(`flowtrace: --specs "${token}" matches no spec in the facts\n`);
   }
+  // Every walk the page prints has its own status, so `--require-complete` asks each one.
+  const finish = () => {
+    if (!options.requireComplete) return 0;
+    const failing = [];
+    if (model.status && walkFails(model.status)) failing.push({ status: model.status, label: null });
+    for (const entry of model.routes) {
+      if (entry.model && entry.model.status && walkFails(entry.model.status)) {
+        failing.push({ status: entry.model.status, label: entry.key });
+      }
+    }
+    if (failing.length === 0) return 0;
+    for (const item of failing) {
+      for (const line of requireCompleteLines(item.status, item.label)) process.stderr.write(`${line}\n`);
+    }
+    return 4;
+  };
   if (options.json) {
     log(JSON.stringify(componentSpanJson(model), null, 2));
-    return 0;
+    return finish();
   }
   const startRepo = config.repos.find((repo) => repo.id === model.component.repo);
   const page = renderComponentSpanHtml(model, {
@@ -1907,7 +2590,7 @@ async function runComponentSpan(config, options, factSets) {
     `span --from-component ${options.fromComponent}: ${plural(model.header.routesResolved, 'route')} resolved, ` +
       `${plural(model.header.armsUnresolved, 'arm')} unresolved -> ${display(target)}`,
   );
-  return 0;
+  return finish();
 }
 
 /**
@@ -1921,20 +2604,34 @@ async function runSurface(config, options) {
   const { trace } = traceModule;
   const { assertionSurface, renderSurface, surfaceFacts } = assertionSurfaceModule;
   const scout = createScoutFor(config);
-  const result = await scout.passes((lookups) => trace(factSets, options.start, {
-    depth: options.depth,
-    maxNodes: options.maxNodes,
-    repo: options.repo,
-    aliases: config.aliases,
-    sinks: config.sinks,
-    consumerEntryMethods: config.workerPatterns.consumerEntryMethods,
-    repos: config.repos,
-    outbound: lookups.outbound,
-  }));
+  let counts = null;
+  let walks = [];
+  const finish = (code) => {
+    const notice = noticeLine('surface', counts);
+    if (notice) warn(notice);
+    return requireCompleteExit(options, code, walks);
+  };
+  const passed = await scout.passes((lookups) => {
+    const counted = countWalks(trace, walkLabel('surface'));
+    const walked = counted(factSets, options.start, {
+      depth: options.depth,
+      maxNodes: options.maxNodes,
+      repo: options.repo,
+      aliases: config.aliases,
+      sinks: config.sinks,
+      consumerEntryMethods: config.workerPatterns.consumerEntryMethods,
+      repos: config.repos,
+      outbound: lookups.outbound,
+    });
+    return { walked, walkCounts: counted.counts, walkList: counted.walks };
+  });
+  const result = passed.walked;
+  counts = passed.walkCounts;
+  walks = passed.walkList;
   if (result.error) {
     process.stderr.write(`flowtrace: "${options.start}" ${result.error}\n`);
     for (const candidate of result.candidates || []) process.stderr.write(`  ${candidate}\n`);
-    return 2;
+    return finish(2);
   }
   const model = assertionSurface(factSets, options.start, result, { hops: options.hops, sinks: config.sinks });
   const facts = surfaceFacts(model, fact);
@@ -1949,13 +2646,28 @@ async function runSurface(config, options) {
       facts,
     }));
     log(`surface ${model.route.key}: ${plural(facts.length, 'fact')} -> ${display(target)}`);
+    // The saved facts hold no status, so the summary line is where a stopped walk shows.
+    if (!options.json && result.status && result.status.frontier.length > 0) {
+      log(renderTreeModule.statusHeaderLines(result.status).filter((line) => line !== '').join('\n'));
+    }
   }
   if (options.json) {
-    process.stdout.write(`${JSON.stringify({ ...model, facts }, null, 2)}\n`);
-    return 0;
+    process.stdout.write(`${JSON.stringify({ ...model, facts, ...(result.status ? { status: result.status } : {}) }, null, 2)}\n`);
+    return finish(0);
   }
-  if (!options.out) process.stdout.write(renderSurface(model));
-  return 0;
+  if (!options.out) {
+    const text = renderSurface(model);
+    // A surface over a stopped walk says where the walk stopped, in the trace header's form,
+    // so a reader never takes the reads it lists for every read the route makes.
+    if (result.status && result.status.frontier.length > 0) {
+      const cut = text.indexOf('\n');
+      const header = renderTreeModule.statusHeaderLines(result.status).filter((line) => line !== '');
+      process.stdout.write(`${text.slice(0, cut + 1)}${header.join('\n')}\n${text.slice(cut + 1)}`);
+    } else {
+      process.stdout.write(text);
+    }
+  }
+  return finish(0);
 }
 
 /**
@@ -1972,20 +2684,34 @@ async function runSkeleton(config, options) {
   const { readScaffoldConventions } = scaffoldModule;
   const { readDrafts, readHelpers, readVerdictFacts, requestIndex, skeleton, verdictIndex } = skeletonModule;
   const scout = createScoutFor(config);
-  const result = await scout.passes((lookups) => trace(factSets, options.start, {
-    depth: options.depth,
-    maxNodes: options.maxNodes,
-    repo: options.repo,
-    aliases: config.aliases,
-    sinks: config.sinks,
-    consumerEntryMethods: config.workerPatterns.consumerEntryMethods,
-    repos: config.repos,
-    outbound: lookups.outbound,
-  }));
+  let walkCounts = null;
+  let walkList = [];
+  const finish = (code) => {
+    const notice = noticeLine('skeleton', walkCounts);
+    if (notice) warn(notice);
+    return requireCompleteExit(options, code, walkList);
+  };
+  const passed = await scout.passes((lookups) => {
+    const walkCounter = countWalks(trace, walkLabel('skeleton'));
+    const walked = walkCounter(factSets, options.start, {
+      depth: options.depth,
+      maxNodes: options.maxNodes,
+      repo: options.repo,
+      aliases: config.aliases,
+      sinks: config.sinks,
+      consumerEntryMethods: config.workerPatterns.consumerEntryMethods,
+      repos: config.repos,
+      outbound: lookups.outbound,
+    });
+    return { walked, counts: walkCounter.counts, walks: walkCounter.walks };
+  });
+  const result = passed.walked;
+  walkCounts = passed.counts;
+  walkList = passed.walks;
   if (result.error) {
     process.stderr.write(`flowtrace: "${options.start}" ${result.error}\n`);
     for (const candidate of result.candidates || []) process.stderr.write(`  ${candidate}\n`);
-    return 2;
+    return finish(2);
   }
   const model = assertionSurface(factSets, options.start, result, { hops: options.hops, sinks: config.sinks });
   const sets = [...factSets];
@@ -2004,18 +2730,21 @@ async function runSkeleton(config, options) {
     draftsFrom: draftsDir ? display(draftsDir) : null,
     observe: options.observe,
     stub: options.stub,
+    frontier: result.status ? result.status.frontier : [],
+    status: result.status,
   });
   if (options.json) {
     process.stdout.write(`${JSON.stringify({ plan, spec, placeholders: counted ?? null }, null, 2)}\n`);
-    return plan.refused && !options.stub ? 3 : 0;
+    return finish(plan.refused && !options.stub ? 3 : 0);
   }
   if (spec === null) {
     process.stderr.write(`flowtrace: ${plan.refusal}\n`);
+    if (plan.walk) process.stderr.write(`  ${walkMarkText(plan.walk)}\n`);
     for (const block of plan.blocks) {
       process.stderr.write(`  gap ${block.reason}: ${block.state || 'no state'} (${block.file}:${block.line})\n`);
     }
     process.stderr.write('  re-run with --stub to write the gap-only stub instead\n');
-    return 3;
+    return finish(3);
   }
   if (options.out) {
     const target = resolve(options.out);
@@ -2025,13 +2754,15 @@ async function runSkeleton(config, options) {
       `skeleton ${plan.route}: ${plan.counts.observed} observed, ${plan.counts.gaps} parked, ` +
         `${counted.caseId} case-id placeholder${counted.caseId === 1 ? '' : 's'}` +
         (plan.counts.deduped > 0 ? `, ${plan.counts.deduped} deduped` : '') +
+        (plan.counts.stops > 0 ? `, ${plan.counts.stops} stopped` : '') +
         (draftsDir ? `, ${plan.counts.drafted} titled from the drafted AC` : '') +
-        ` -> ${display(target)}`,
+        ` -> ${display(target)}` +
+        (plan.walk ? ` · ${walkMarkText(plan.walk)}` : ''),
     );
-    return 0;
+    return finish(0);
   }
   process.stdout.write(spec);
-  return 0;
+  return finish(0);
 }
 
 /**
@@ -2067,8 +2798,15 @@ async function runCover(config, options) {
   const verdictEntries = options.verdicts ? readVerdicts(resolve(options.verdicts)) : null;
   const packetsDir = options.packets ? resolve(options.packets) : null;
   const mobileRepo = config.repos.find((repo) => repo.kind === 'mobile');
+  // Built once for the whole run, outside the passes: they read the fact sets and the
+  // aliases but no lookup answer, so a later pass would only build them again.
+  const traceIndex = traceModule.buildTraceIndex(factSets);
+  const prepared = coverModule.prepareCover(factSets, { aliases: config.aliases });
 
   const outcome = await scout.passes((lookups) => {
+    // Under --packets every walk the pass reads is held to `--require-complete`, the area's
+    // own walks included; the notice still counts the packet walks only.
+    const collected = packetsDir ? countWalks(traceModule.trace, walkLabel('cover --packets')) : null;
     const traceOptions = {
       depth: options.depth,
       maxNodes: options.maxNodes,
@@ -2080,21 +2818,33 @@ async function runCover(config, options) {
       repos: config.repos,
       outbound: lookups.outbound,
     };
-    const walked = cover(factSets, { area: area.name, keys, aliases: config.aliases, traceOptions, runtime });
+    const walked = cover(factSets, {
+      area: area.name,
+      keys,
+      aliases: config.aliases,
+      traceOptions: { ...traceOptions, index: traceIndex },
+      runtime,
+      prepared,
+      ...(collected ? { trace: collected } : {}),
+    });
     const merge = verdictEntries ? mergeVerdicts(walked, verdictEntries) : null;
+    const counted = countWalks(collected || traceModule.trace);
     const packets = packetsDir
       ? buildPackets(factSets, {
         area: area.name,
         keys,
         aliases: config.aliases,
+        trace: counted,
         traceOptions,
         mobileRoot: mobileRepo ? mobileRepo.root : undefined,
         repos: config.repos,
       })
       : null;
-    return { report: walked, merge, packets };
+    return { report: walked, merge, packets, packetCounts: counted.counts, walks: collected ? collected.walks : null };
   });
   const report = outcome.report;
+  // The reader's warnings printed above; the join adds one for each caller repository it skipped.
+  if (report.runtime) for (const warning of report.runtime.warnings.slice(runtime.warnings.length)) warn(`runtime: ${warning}`);
 
   if (outcome.merge) {
     const merge = outcome.merge;
@@ -2104,9 +2854,18 @@ async function runCover(config, options) {
         `${plural(merge.confirmed, 'confirmation')}, rejections ${JSON.stringify(merge.rejections)}`,
     );
   }
+  const finish = (code) => {
+    const notice = options.packets ? noticeLine('packets', outcome.packetCounts) : null;
+    if (notice) warn(notice);
+    return outcome.walks ? requireCompleteExit(options, code, outcome.walks) : code;
+  };
   if (outcome.packets) {
     writePacketFiles(outcome.packets, packetsDir);
-    log(`packets ${area.name}: ${plural(outcome.packets.written, 'packet')} written, ${plural(outcome.packets.skipped, 'route')} skipped (no candidates) -> ${display(packetsDir)}`);
+    log(
+      `packets ${area.name}: ${plural(outcome.packets.written, 'packet')} written` +
+        (outcome.packets.stopped > 0 ? `, ${outcome.packets.stopped} from stopped walks` : '') +
+        `, ${plural(outcome.packets.skipped, 'route')} skipped (no candidates) -> ${display(packetsDir)}`,
+    );
   }
 
   if (report.runtime) {
@@ -2127,11 +2886,11 @@ async function runCover(config, options) {
   }
   if (options.json) {
     log(JSON.stringify(report, null, 2));
-    return 0;
+    return finish(0);
   }
   log(renderCover(report, { color: colorEnabled() }));
   if (options.md) log(`\nmarkdown -> ${display(resolve(options.md))}`);
-  return 0;
+  return finish(0);
 }
 
 /**
@@ -2141,6 +2900,10 @@ async function runCover(config, options) {
  * the generic run-time refusal (exit 1) every other area-reading verb falls back to,
  * because the ticket's own contract states it that way — the area is the argument here
  * even more literally than it is for `cover` or `affected`.
+ *
+ * It reads a snapshot, so a stale one is reported, never refused: the shared warnings
+ * reach stderr and the report carries the freshness state, which leaves exit 0 free to
+ * mean that the area resolved. A caller that needs to gate on freshness reads that field.
  */
 async function runScope(config, options) {
   let area;
@@ -2151,35 +2914,56 @@ async function runScope(config, options) {
     return 2;
   }
   const factSets = loadFactSets(config);
+  const facts = factState(factSets, config.repos);
+  for (const warning of facts.warnings) warn(warning.message);
   const { scope, renderScope } = scopeModule;
   const { readAreaKeys } = coverModule;
   const scout = createScoutFor(config);
   const keys = readAreaKeys(readFileSync(area.file, 'utf8'));
-  const report = await scout.passes((lookups) => scope(factSets, {
-    area: area.name,
-    keys,
-    aliases: config.aliases,
-    traceOptions: {
+  let counts = null;
+  let walks = [];
+  const finish = (code) => {
+    const notice = noticeLine('scope', counts);
+    if (notice) warn(notice);
+    return requireCompleteExit(options, code, walks);
+  };
+  // Built once for the whole run, outside the passes: they read the fact sets and the
+  // aliases but no lookup answer, so a later pass would only build them again.
+  const traceIndex = traceModule.buildTraceIndex(factSets);
+  const prepared = coverModule.prepareCover(factSets, { aliases: config.aliases });
+  const passed = await scout.passes((lookups) => {
+    const counted = countWalks(traceModule.trace, walkLabel('scope'));
+    const scoped = scope(factSets, {
+      area: area.name,
+      keys,
       aliases: config.aliases,
-      sinks: config.sinks,
-      consumerEntryMethods: config.workerPatterns.consumerEntryMethods,
+      trace: counted,
+      traceOptions: {
+        depth: options.depth,
+        maxNodes: options.maxNodes,
+        aliases: config.aliases,
+        sinks: config.sinks,
+        consumerEntryMethods: config.workerPatterns.consumerEntryMethods,
+        repos: config.repos,
+        outbound: lookups.outbound,
+        index: traceIndex,
+      },
       repos: config.repos,
-      outbound: lookups.outbound,
-    },
-    repos: config.repos,
-    gatePatterns: config.scope.gatePatterns,
-  }));
-  const exitCode = report.verdict === 'stale' ? 4 : 0;
+      gatePatterns: config.scope.gatePatterns,
+      freshness: { value: facts.value, sets: facts.sets },
+      prepared,
+    });
+    return { scoped, walkCounts: counted.counts, walkList: counted.walks };
+  });
+  const report = passed.scoped;
+  counts = passed.walkCounts;
+  walks = passed.walkList;
   if (options.json) {
     log(JSON.stringify(report, null, 2));
-    return exitCode;
+    return finish(0);
   }
-  if (exitCode === 0) {
-    log(renderScope(report));
-  } else {
-    process.stderr.write(`flowtrace: ${renderScope(report)}\n`);
-  }
-  return exitCode;
+  log(renderScope(report));
+  return finish(0);
 }
 
 /**
@@ -2195,6 +2979,81 @@ function diffSourceRepo(config, repoFilter) {
   return named || config.repos[0];
 }
 
+/**
+ * The changed files of each `web` repository whose root is outside the diff checkout `top`,
+ * read in the mode of the run from the git checkout that holds that root: one read for each
+ * such checkout. Only a path that one of those `web` repositories owns gives an entry, so the
+ * entries of the other kinds and the input of each rung stay as without the read. A checkout
+ * that git cannot read gives one `unread` entry for each of its `web` repositories.
+ */
+function readWebCheckouts(repos, top, changed, { diff, staged }) {
+  const { attributeChanges, changedPaths, gitTopLevel } = affectedModule;
+  const groups = new Map();
+  const unread = [];
+  for (const repo of repos.filter((entry) => entry.kind === 'web')) {
+    const level = gitTopLevel(repo.root);
+    if (level === top) continue;
+    if (level === null) {
+      unread.push({ repo: repo.id, cause: 'no git checkout holds the repository root' });
+      continue;
+    }
+    if (!groups.has(level)) groups.set(level, []);
+    groups.get(level).push(repo.id);
+  }
+  const mode = diff
+    ? `the range ${diff} in its checkout`
+    : staged ? 'the index of its checkout' : 'the working tree of its checkout';
+  const seen = new Set(changed.map((file) => `${file.repo}\0${file.path}`));
+  const merged = [...changed];
+  for (const [level, ids] of groups) {
+    const paths = changedPaths(level, { diff, staged });
+    if (paths === null) {
+      for (const id of ids) unread.push({ repo: id, cause: `git cannot read ${mode}` });
+      continue;
+    }
+    for (const file of attributeChanges(paths, repos, { root: level, prefix: '' })) {
+      const key = `${file.repo}\0${file.path}`;
+      if (!ids.includes(file.repo) || seen.has(key)) continue;
+      seen.add(key);
+      merged.push(file);
+    }
+  }
+  const order = (a, b) => ((a || '') === (b || '') ? 0 : (a || '') < (b || '') ? -1 : 1);
+  merged.sort((a, b) => order(a.repo, b.repo) || order(a.path, b.path));
+  unread.sort((a, b) => order(a.repo, b.repo));
+  return { changed: merged, unread };
+}
+
+/**
+ * Each fact set is read by the repository a revision touches, not through `loadFactSets`,
+ * so a missing one is refused by name rather than as an empty facts directory.
+ */
+function runDecisions(config, options) {
+  const readFactSet = (id) => {
+    const target = joinPath(config.out, 'facts', `${id}.json`);
+    if (!existsSync(target)) return null;
+    let parsed;
+    try {
+      parsed = JSON.parse(readFileSync(target, 'utf8'));
+    } catch (error) {
+      throw new Error(`${display(target)}: not valid JSON (${error.message})`);
+    }
+    return { ...parsed, repo: parsed.repo ?? id, facts: Array.isArray(parsed.facts) ? parsed.facts : [] };
+  };
+  const document = decisionsModule.decisions(config, decisionsModule.parseRevs(options.revs), {
+    repo: options.repo,
+    readFactSet,
+  });
+  for (const repo of document.repos) {
+    if (repo.decisionFacts === 0) {
+      warn(`decisions: ${repo.id} holds no branch_point fact, so its units list no decision; run "flowtrace extract" again`);
+    }
+  }
+  if (options.json) log(JSON.stringify(document, null, 2));
+  else process.stdout.write(decisionsModule.renderDecisions(document));
+  return 0;
+}
+
 async function runAffected(config, options) {
   const factSets = loadFactSets(config);
   const {
@@ -2203,19 +3062,35 @@ async function runAffected(config, options) {
     attributeChanges,
     changedPaths,
     dotnetArgs,
+    gitTopLevel,
     nxBaseRef,
     playwrightArgs,
     renderAffected,
+    withRealRoots,
   } = affectedModule;
   const { readAreaKeys } = coverModule;
 
+  let walkCounts = null;
+  let walkList = [];
+  const finish = (code) => {
+    const notice = noticeLine('affected', walkCounts);
+    if (notice) warn(notice);
+    return requireCompleteExit(options, code, walkList);
+  };
+
   const source = diffSourceRepo(config, options.repo);
   if (!source) throw new Error('no repository configured to read a diff from');
-  const paths = changedPaths(source.root, { diff: options.diff, staged: options.staged });
+  // The diff is read at the top level of the checkout, because `git ls-files --others`
+  // lists only the files under the folder in which it runs, and a web root beside the
+  // backend root is outside that folder.
+  const top = gitTopLevel(source.root);
+  const paths = top === null ? null : changedPaths(top, { diff: options.diff, staged: options.staged });
   if (paths === null) {
     throw new Error(`cannot read a diff in ${source.id}: not a git repository, or git is unavailable`);
   }
-  const changed = attributeChanges(paths, config.repos, { root: source.root });
+  const realRepos = withRealRoots(config.repos);
+  const changed = attributeChanges(paths, realRepos, { root: top, prefix: '' });
+  const others = readWebCheckouts(realRepos, top, changed, { diff: options.diff, staged: options.staged });
 
   const area = options.allRoutes ? null : resolveAreaFile(options.area);
   const keys = area
@@ -2234,7 +3109,7 @@ async function runAffected(config, options) {
         ref: nxBaseRef({ diff: options.diff, staged: options.staged }),
       }
     : null;
-  const report = await scout.passes((lookups) => {
+  const passed = await scout.passes((lookups) => {
     // The filter is read against the backend checkout the diff came from: its
     // projects are the scope, its `.scout` manifest says whether the index covers the test
     // projects or the file scan has to carry them alone.
@@ -2247,11 +3122,13 @@ async function runAffected(config, options) {
           maxShare: options.maxShare,
         }
       : null;
-    return affected(factSets, {
+    const counted = countWalks(traceModule.trace, walkLabel('affected'));
+    const answer = affected(factSets, {
       area: area ? area.name : null,
       universeSource: area ? 'area' : 'all-routes',
       keys,
-      changed,
+      changed: others.changed,
+      unread: others.unread,
       aliases: config.aliases,
       repos: config.repos,
       maxShare: options.maxShare,
@@ -2260,6 +3137,8 @@ async function runAffected(config, options) {
       impact: lookups.impact,
       dotnet,
       nx,
+      diffRepo: source.id,
+      trace: counted,
       // `--repo` names the suite to print, never the repository a route is resolved in:
       // scoping the walk to a test repository would resolve no route at all.
       traceOptions: {
@@ -2272,7 +3151,11 @@ async function runAffected(config, options) {
         outbound: lookups.outbound,
       },
     });
+    return { answer, counts: counted.counts, walks: counted.walks };
   });
+  const report = passed.answer;
+  walkCounts = passed.counts;
+  walkList = passed.walks;
 
   // A `head`-stale fact set already prints through the widened "fallbacks" rung below; a
   // `worktree`-stale one gates nothing and would otherwise print nowhere at all, so it is
@@ -2284,7 +3167,7 @@ async function runAffected(config, options) {
 
   if (options.json) {
     log(JSON.stringify(report, null, 2));
-    return report.exit;
+    return finish(report.exit);
   }
   if (options.dotnetFilter) {
     const expression = dotnetArgs(report);
@@ -2296,7 +3179,8 @@ async function runAffected(config, options) {
       const rung = report.fallbacks.find((entry) => entry.rung === 'dotnet-filter');
       warn(`flowtrace: dotnet-filter${rung && rung.scope ? ` [${rung.scope}]` : ''}: ${report.dotnetFilter.reason}`);
     }
-    return report.exit;
+    if (report.incompleteWalk) warn(`flowtrace: incomplete-walk: ${report.incompleteWalk.reason}`);
+    return finish(report.exit);
   }
   if (options.playwrightArgs) {
     const line = playwrightArgs(report, { repo: options.repo, repos: config.repos });
@@ -2305,10 +3189,11 @@ async function runAffected(config, options) {
     // cannot see is exactly the silent zero the --nx contract refuses.
     if (report.nx && report.nx.reason) warn(`flowtrace: ${report.nx.reason}`);
     for (const entry of report.fallbacks) warn(`flowtrace: ${entry.rung}${entry.scope ? ` [${entry.scope}]` : ''}: ${entry.reason}`);
-    return report.exit;
+    if (report.incompleteWalk) warn(`flowtrace: incomplete-walk: ${report.incompleteWalk.reason}`);
+    return finish(report.exit);
   }
   log(renderAffected(report, { repo: options.repo }));
-  return report.exit;
+  return finish(report.exit);
 }
 
 /**
@@ -2481,20 +3366,35 @@ async function runReadiness(config, options) {
       `${display(inventoryPath)} named no "area,glob" row — one per line, e.g. "widgets,features/widgets/**"`,
     );
   }
-  const report = await scout.passes((lookups) => readiness(factSets, {
-    rows,
-    aliases: config.aliases,
-    traceOptions: {
-      depth: options.depth,
-      maxNodes: options.maxNodes,
-      repo: options.repo,
+  let walkCounts = null;
+  let walkList = [];
+  const finish = (code) => {
+    const notice = noticeLine('readiness', walkCounts);
+    if (notice) warn(notice);
+    return requireCompleteExit(options, code, walkList);
+  };
+  const passed = await scout.passes((lookups) => {
+    const counted = countWalks(traceModule.trace, walkLabel('readiness'));
+    const answer = readiness(factSets, {
+      rows,
       aliases: config.aliases,
-      sinks: config.sinks,
-      consumerEntryMethods: config.workerPatterns.consumerEntryMethods,
-      repos: config.repos,
-      outbound: lookups.outbound,
-    },
-  }));
+      trace: counted,
+      traceOptions: {
+        depth: options.depth,
+        maxNodes: options.maxNodes,
+        repo: options.repo,
+        aliases: config.aliases,
+        sinks: config.sinks,
+        consumerEntryMethods: config.workerPatterns.consumerEntryMethods,
+        repos: config.repos,
+        outbound: lookups.outbound,
+      },
+    });
+    return { answer, counts: counted.counts, walks: counted.walks };
+  });
+  const report = passed.answer;
+  walkCounts = passed.counts;
+  walkList = passed.walks;
 
   if (options.md) {
     mkdirSync(dirname(resolve(options.md)), { recursive: true });
@@ -2502,11 +3402,11 @@ async function runReadiness(config, options) {
   }
   if (options.json) {
     log(JSON.stringify(report, null, 2));
-    return 0;
+    return finish(0);
   }
   log(renderReadinessMarkdown(report));
   if (options.md) log(`\nmarkdown -> ${display(resolve(options.md))}`);
-  return 0;
+  return finish(0);
 }
 
 async function main() {
@@ -2522,6 +3422,12 @@ async function main() {
   }
   if (!COMMANDS.has(options.command)) {
     return usage(options.command ? `unknown command "${options.command}"` : 'no command given');
+  }
+  if (options.requireComplete && !takesRequireComplete(options)) {
+    return usage(
+      '--require-complete is a trace, span, chains, check, affected, readiness, cover --packets, ' +
+        'scope, surface, skeleton or join --against option',
+    );
   }
   if (options.command === 'trace' && !options.start && !options.area) {
     return usage('trace requires a start, or --area <file>');
@@ -2567,6 +3473,9 @@ async function main() {
   if (options.command === 'span' && options.entry && !options.fromComponent) {
     return usage('span --entry requires --from-component <name>');
   }
+  if (options.command === 'chains' && !options.start) {
+    return usage('chains requires a route key, e.g. chains "POST orders/v1/checkout"');
+  }
   if (options.command === 'surface' && !options.start) {
     return usage('surface requires a route key, e.g. surface "POST orders/v1/checkout"');
   }
@@ -2578,6 +3487,12 @@ async function main() {
   }
   if (options.runtime && options.command !== 'cover') {
     return usage('--runtime is a cover option');
+  }
+  if (options.revs !== undefined && options.command !== 'decisions') {
+    return usage('--revs is a decisions option');
+  }
+  if (options.command === 'decisions' && !decisionsModule.parseRevs(options.revs)) {
+    return usage(REVS_USAGE);
   }
   if (options.command === 'scope' && !options.area) {
     return usage('scope requires --area <file|name>');
@@ -2622,6 +3537,9 @@ async function main() {
     if (options.command === 'span') {
       return await runSpan(config, options);
     }
+    if (options.command === 'chains') {
+      return await runChains(config, options);
+    }
     if (options.command === 'surface') {
       return await runSurface(config, options);
     }
@@ -2636,6 +3554,9 @@ async function main() {
     }
     if (options.command === 'affected') {
       return await runAffected(config, options);
+    }
+    if (options.command === 'decisions') {
+      return runDecisions(config, options);
     }
     if (options.command === 'scaffold') {
       return await runScaffold(config, options);
