@@ -204,6 +204,60 @@ test('Verb output AC-7: --starts with a start, --area, --from-handler, --cover-o
   assert.match(none.stderr, /trace requires a start, --area <file> or --starts <file>/);
 });
 
+// The expected files and lines are the ones the fixture sources are written at, not read back
+// from the facts, so a wrong extraction or a wrong resolution cannot agree with itself.
+const WEB_STARTS = [
+  { start: 'LazyDetailsPanel', ref: 'DetailsPanel', file: 'src/DetailsPanel.tsx', line: 1 },
+  { start: 'StartPanel', ref: 'StartPanel', file: 'src/StartPanel.tsx', line: 4 },
+  { start: 'DetailsPanel', ref: 'DetailsPanel', file: 'src/DetailsPanel.tsx', line: 1 },
+];
+
+test('Verb output AC-4: extracted web starts resolve to their declarations', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'flowtrace-starts-web-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  cpSync(join(REPO_ROOT, 'selftest', 'corpus', 'trace-starts-web'), join(dir, 'trace-starts-web'), { recursive: true });
+  writeFileSync(
+    join(dir, CONFIG),
+    JSON.stringify({ out: 'out', repos: [{ id: 'trace-starts-web', kind: 'web', root: 'trace-starts-web' }] }, null, 2),
+  );
+  const run = (args) => runCli([...args, '--config', CONFIG], { cwd: dir });
+  const extracted = run(['extract']);
+  assert.equal(extracted.status, 0, extracted.stderr);
+
+  const components = JSON.parse(readFileSync(join(dir, 'out', 'facts', 'trace-starts-web.json'), 'utf8')).facts.filter(
+    (fact) => fact.type === 'component',
+  );
+  const declared = (name) => components.find((fact) => fact.name === name);
+  assert.deepEqual(
+    ['DetailsPanel', 'StartPanel'].map((name) => [name, declared(name).file, declared(name).line]),
+    [['DetailsPanel', 'src/DetailsPanel.tsx', 1], ['StartPanel', 'src/StartPanel.tsx', 4]],
+  );
+  // A lazy binding stands for the component it loads only in a repository that holds a route
+  // tree, which is why the fixture routes both panels.
+  assert.equal(declared('LazyDetailsPanel').lazy, './DetailsPanel');
+  assert.equal(declared('LazyDetailsPanel').lazyFile, 'src/DetailsPanel.tsx');
+  assert.equal(declared('LazyDetailsPanel').lazyName, 'DetailsPanel');
+
+  const starts = join(dir, 'web-starts.txt');
+  writeFileSync(starts, `${WEB_STARTS.map((entry) => entry.start).join('\n')}\n`);
+  const batched = run(['trace', '--starts', starts]);
+  assert.equal(batched.status, 0, batched.stderr);
+  const records = JSON.parse(batched.stdout);
+  assert.deepEqual(records.map((record) => record.start), WEB_STARTS.map((entry) => entry.start), 'one record per start, in input order');
+  WEB_STARTS.forEach((expected, position) => {
+    const record = records[position];
+    assert.equal(record.status.traversal, 'complete', expected.start);
+    assert.deepEqual(
+      { repo: record.root.repo, ref: record.root.ref, file: record.root.file, line: record.root.line },
+      { repo: 'trace-starts-web', ref: expected.ref, file: expected.file, line: expected.line },
+      `${expected.start} roots at its declaration`,
+    );
+    const alone = run(['trace', expected.start, '--json']);
+    assert.equal(alone.status, 0, alone.stderr);
+    assert.deepEqual(record, { start: expected.start, ...JSON.parse(alone.stdout) }, `${expected.start} equals its single-start record`);
+  });
+});
+
 test('Verb output AC-7: trace --area keeps its exits', () => {
   const area = startsFile('area.txt', [ROUTE, 'GET no/v1/such-route']);
   const loose = cli(['trace', '--area', area]);
