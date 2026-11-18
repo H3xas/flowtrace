@@ -2,7 +2,9 @@
  * `affected`, `scope` and `cover` end with one `next: flowtrace <args>` line for each command
  * their report points at, and `--json` carries the same suggestions as `next`. The worked
  * example sits in a folder whose name holds a space, and so does its area folder, so each
- * suggestion has to quote its `--area` value to run back unchanged.
+ * suggestion has to quote its `--area` value to run back unchanged. Each suggestion runs
+ * with its exact `argv`: the `baseline` one reaches a fresh comparison that finds no
+ * regression, and, over facts that lost a spec, reports the regression with exit 1.
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -21,12 +23,25 @@ const INVENTORY = 'inventory/areas.txt';
 const BASELINE = 'my areas/shop.baseline.json';
 const KEPT_BASELINE = 'kept.baseline.json';
 
+// What `git status --porcelain` shows for the worked example while the suggestions run: the
+// two tracked edits and nothing else, so the facts extracted after them stay fresh.
+const EDITED_TREE = [' M backend/src/Controllers/CatalogController.cs', ' M backend/src/Endpoints/ReplayEndpoints.cs'];
+
 let example;
 const suggested = [];
 
 function git(...args) {
-  const run = spawnSync('git', args, { cwd: example, encoding: 'utf8' });
+  return gitIn(example, ...args);
+}
+
+function gitIn(cwd, ...args) {
+  const run = spawnSync('git', args, { cwd, encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
+  return run.stdout;
+}
+
+function treeStatus() {
+  return git('status', '--porcelain').split('\n').filter((entry) => entry !== '');
 }
 
 before(() => {
@@ -43,7 +58,7 @@ before(() => {
   const base = JSON.parse(readFileSync(join(example, CONFIG), 'utf8'));
   writeFileSync(join(example, 'with readiness.json'), `${JSON.stringify({ ...base, readiness: { areas: INVENTORY } }, null, 2)}\n`);
   writeFileSync(join(example, 'with missing readiness.json'), `${JSON.stringify({ ...base, readiness: { areas: 'inventory/none.txt' } }, null, 2)}\n`);
-  writeFileSync(join(example, '.gitignore'), 'out/\n');
+  writeFileSync(join(example, '.gitignore'), 'out/\n*.baseline.json\n');
   git('init', '-q');
   git('config', 'user.email', 'selftest@example.invalid');
   git('config', 'user.name', 'flowtrace selftest');
@@ -58,6 +73,9 @@ before(() => {
   renameSync(join(example, BASELINE), join(example, '..', KEPT_BASELINE));
   appendFileSync(join(example, 'backend/src/Endpoints/ReplayEndpoints.cs'), '\n// changed\n');
   appendFileSync(join(example, 'backend/src/Controllers/CatalogController.cs'), '\n// changed\n');
+  // Facts taken before the edit would make the compare run refuse the tree as stale (exit 4).
+  const refreshed = runCli(['extract', '--config', CONFIG], { cwd: example });
+  assert.equal(refreshed.status, 0, refreshed.stderr);
 });
 
 after(() => {
@@ -166,7 +184,7 @@ test('Verb output AC-10: cover suggests readiness when readiness.areas names a f
     { argv: ['readiness', '--areas', join(example, INVENTORY), '--config', 'with readiness.json'], rule: 'readiness-areas' },
   ]);
   assert.deepEqual(both(['cover', '--area', FULL, '--config', 'with missing readiness.json']).next, []);
-  const md = join(example, 'cover.md');
+  const md = join(example, '..', 'cover.md');
   const withMd = cli(['cover', '--area', FULL, '--md', md, '--config', 'with readiness.json']);
   const lines = withMd.stdout.replace(/\n$/, '').split('\n');
   assert.match(lines.at(-2), /^markdown -> /);
@@ -181,16 +199,64 @@ test('Verb output AC-11: each suggestion runs verbatim and never exits 2, and it
     if (seen.has(text)) continue;
     seen.add(text);
     const runBoth = () => {
+      assert.deepEqual(treeStatus(), EDITED_TREE, `${rule}: the tree holds the edits the facts were extracted from`);
       const direct = cli(argv);
-      assert.ok([0, 3, 4].includes(direct.status), `${rule} ${argv.join(' ')}: exit ${direct.status}\n${direct.stderr}`);
       const command = text.replace(/^next: flowtrace /, `${shellArgument(process.execPath)} ${shellArgument(CLI)} `);
       const shell = spawnSync('sh', ['-c', command], { cwd: example, encoding: 'utf8' });
+      if (rule === 'baseline') {
+        // A fresh comparison over an unchanged baseline finds no regression.
+        assert.equal(direct.status, 0, `${rule} ${argv.join(' ')}: exit ${direct.status}\n${direct.stdout}${direct.stderr}`);
+        assert.match(direct.stdout, /^check .* — no regression \(/m, `${rule}: the no-regression line`);
+      } else {
+        assert.ok([0, 3, 4].includes(direct.status), `${rule} ${argv.join(' ')}: exit ${direct.status}\n${direct.stderr}`);
+      }
       assert.equal(shell.status, direct.status, `${rule} through sh: ${shell.stderr}`);
+      assert.deepEqual(treeStatus(), EDITED_TREE, `${rule}: the run writes nothing into the tree`);
     };
     if (rule === 'baseline') withBaseline(runBoth);
     else runBoth();
   }
   assert.ok([...seen].some((text) => text.includes("'my areas/shop.txt'")), 'a quoted area path ran through sh');
+});
+
+const REGRESSION_AREA = 'areas.txt';
+
+test('Verb output AC-11: baseline suggestion reports a coverage regression', (t) => {
+  const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'flowtrace-regression-')));
+  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  const here = (args) => runCli(args, { cwd: scratch });
+  cpSync(join(REPO_ROOT, 'examples', 'demo-shop'), scratch, {
+    recursive: true,
+    filter: (source) => !source.split(/[\\/]/).includes('out'),
+  });
+  writeFileSync(join(scratch, REGRESSION_AREA), 'GET catalog/v1/products\nPOST orders/v1/checkout\n');
+  writeFileSync(join(scratch, '.gitignore'), 'out/\n*.baseline.json\n');
+  gitIn(scratch, 'init', '-q');
+  gitIn(scratch, 'config', 'user.email', 'selftest@example.invalid');
+  gitIn(scratch, 'config', 'user.name', 'flowtrace selftest');
+  gitIn(scratch, 'add', '-A');
+  gitIn(scratch, 'commit', '-q', '-m', 'initial');
+  const first = here(['extract', '--config', CONFIG]);
+  assert.equal(first.status, 0, first.stderr);
+  const written = here(['check', '--area', REGRESSION_AREA, '--write-baseline', '--config', CONFIG]);
+  assert.equal(written.status, 0, written.stderr);
+
+  // The checkout spec is the only automation of its route. Removing it at the same HEAD and
+  // extracting again leaves facts that match the tree, so only the coverage differs.
+  rmSync(join(scratch, 'e2e', 'tests', 'checkout.spec.ts'));
+  const second = here(['extract', '--config', CONFIG]);
+  assert.equal(second.status, 0, second.stderr);
+
+  const report = JSON.parse(here(['affected', '--area', REGRESSION_AREA, '--json', '--config', CONFIG]).stdout);
+  const entry = report.next.find((candidate) => candidate.rule === 'baseline');
+  assert.deepEqual(entry && entry.argv, ['check', '--area', REGRESSION_AREA, '--config', CONFIG]);
+
+  const run = here(entry.argv);
+  assert.equal(run.status, 1, `exit ${run.status}\n${run.stdout}${run.stderr}`);
+  assert.match(run.stdout, /^check areas — 3 regressions against the committed baseline$/m);
+  assert.match(run.stdout, /^ {2}totals\.seedsObserved: 6 -> 2$/m);
+  assert.match(run.stdout, /^ {2}totals\.observed: 2 -> 1$/m);
+  assert.match(run.stdout, /^ {2}POST orders\/v1\/checkout: .*route -> none$/m);
 });
 
 test('Verb output AC-11: an argument with a quote, a space or a dollar sign is quoted for a POSIX shell', () => {

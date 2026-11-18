@@ -762,8 +762,10 @@ affected [--diff <range>] [--staged] [--area <file|name>] [--all-routes] [--repo
   points at, in the form that cover gives its own next commands: scope --area <a> when
   an affected route holds no evidence (rule uncovered-routes), cover --area <a> when
   --dotnet-filter prints the empty whole-suite line (rule whole-suite), and check
-  --area <a> when <area>.baseline.json is beside the area file (rule baseline). With
-  --all-routes there is no area, so none of them is given. Under --playwright-args and
+  --area <a> when <area>.baseline.json is beside the area file (rule baseline). If
+  coverage dropped since the baseline, that check exits 1 and prints the regression
+  report, as check does. With --all-routes there is no area, so none of them is given.
+  Under --playwright-args and
   --dotnet-filter the lines go to stderr, after the other stderr lines, and stdout
   keeps its one line.
 
