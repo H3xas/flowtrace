@@ -43,7 +43,7 @@ const event = (name) => { if (log) appendFileSync(log, JSON.stringify({ event: n
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 const site = (title, line, column) => ({ title, file: 'tests/cart.spec.ts', line, column });
 const listing = (specs) => JSON.stringify({ config: { rootDir: process.cwd() }, suites: [{ file: 'tests/cart.spec.ts', specs }] }, null, 2);
-event('listing-run');
+event('listing-start');
 if (mode === 'order') {
   // The guard ends a wait that the extractor never answers; it is no pass condition.
   let seen = false;

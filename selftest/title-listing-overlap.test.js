@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
@@ -51,22 +51,25 @@ test('Title listing overlap AC-14: the listing starts before the first extractor
       { id: 'beta', kind: 'playwright', root: join(suite, 'suite'), titles: true },
     ],
   };
+  // The first extractor starts its work only once the listing runs. A listing that starts
+  // later than the extractors never runs, and the guard ends that wait.
+  const listingRuns = async () => {
+    for (let waited = 0; waited < 20000; waited += 20) {
+      if (readFileSync(log, 'utf8').includes('"listing-start"')) return;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    event('extract-guard');
+  };
   const extractor = (id) => async () => {
+    if (id === 'alpha') await listingRuns();
     event(`extract-start ${id}`);
     await new Promise((resolve) => setImmediate(resolve));
     event(`extract-end ${id}`);
     return [];
   };
   let listingFiles = null;
-  // Node boots the stub after its process exists, so the start event is the creation of the
-  // listing process, and the stub writes the end once a later extractor has started.
   const listing = {
     env: { ...process.env, [cases.MODE_ENV]: 'order', [cases.EVENT_LOG_ENV]: log },
-    spawn: (command, args, options) => {
-      const child = spawn(command, args, options);
-      event('listing-start');
-      return child;
-    },
   };
   const result = await extractInProcess(dir, config, {
     loadExtractor: (repo) => {
@@ -78,6 +81,7 @@ test('Title listing overlap AC-14: the listing starts before the first extractor
 
   const events = readFileSync(log, 'utf8').trim().split('\n').map((line) => JSON.parse(line).event);
   assert.ok(!events.includes('listing-guard'), `the listing saw the second extractor start: ${events.join(', ')}`);
+  assert.ok(!events.includes('extract-guard'), `the listing ran while the first extractor waited: ${events.join(', ')}`);
   const at = (name) => events.indexOf(name);
   assert.ok(at('listing-start') !== -1 && at('listing-start') < at('extract-start alpha'), events.join(', '));
   assert.ok(at('extract-start beta') !== -1 && at('extract-start beta') < at('listing-end'), events.join(', '));
