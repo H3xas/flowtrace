@@ -6,7 +6,7 @@
     "version": "0.5.1"
   },
   "provenance": {
-    "id": "eea0e59cd4578921",
+    "id": "62bc3f813d4188db",
     "producer": "flowtrace-cli 0.5.1",
     "formatVersion": 1,
     "config": {
@@ -61,6 +61,9 @@
         "headSha": "0ffe9c62453a6d9fd1317624ca53ac075acb12b8",
         "dirty": false,
         "dirtyDigest": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "dirtyScope": [
+          "examples/demo-shop/backend"
+        ],
         "fileCount": 17,
         "digest": "5c1a41c2bb76e1fea8d294fb5195c07752ceb991"
       },
@@ -71,6 +74,9 @@
         "headSha": "0ffe9c62453a6d9fd1317624ca53ac075acb12b8",
         "dirty": false,
         "dirtyDigest": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "dirtyScope": [
+          "examples/demo-shop/e2e"
+        ],
         "fileCount": 3,
         "titles": {
           "status": "failed",
@@ -85,6 +91,9 @@
         "headSha": "0ffe9c62453a6d9fd1317624ca53ac075acb12b8",
         "dirty": false,
         "dirtyDigest": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "dirtyScope": [
+          "examples/demo-shop/mobile"
+        ],
         "fileCount": 4,
         "digest": "ef36c73d98a88c0bd87f28459d289280d97f29e7"
       },
@@ -95,6 +104,9 @@
         "headSha": "0ffe9c62453a6d9fd1317624ca53ac075acb12b8",
         "dirty": false,
         "dirtyDigest": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "dirtyScope": [
+          "examples/demo-shop/shopfront"
+        ],
         "fileCount": 3,
         "digest": "b67e30e715f969b42634b677680847f19f2a639f"
       },
@@ -105,6 +117,9 @@
         "headSha": "0ffe9c62453a6d9fd1317624ca53ac075acb12b8",
         "dirty": false,
         "dirtyDigest": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "dirtyScope": [
+          "examples/demo-shop/stock"
+        ],
         "fileCount": 5,
         "digest": "b7fd58bcc964ce02d21e011c0eec62bdd3baa1c5"
       }
@@ -127,7 +142,7 @@
         "line": 18
       },
       "key": "POST stock/v1/reservations",
-      "provenance": "eea0e59cd4578921"
+      "provenance": "62bc3f813d4188db"
     },
     {
       "kind": "calls",
@@ -144,7 +159,7 @@
         "line": 18
       },
       "key": "POST stock/v1/reservations",
-      "provenance": "eea0e59cd4578921"
+      "provenance": "62bc3f813d4188db"
     },
     {
       "kind": "consumes",
@@ -161,7 +176,7 @@
         "line": 7
       },
       "key": "FulfilOrderJob",
-      "provenance": "eea0e59cd4578921"
+      "provenance": "62bc3f813d4188db"
     },
     {
       "kind": "consumes",
@@ -178,7 +193,7 @@
         "line": 8
       },
       "key": "FulfilOrderJob",
-      "provenance": "eea0e59cd4578921"
+      "provenance": "62bc3f813d4188db"
     },
     {
       "kind": "consumes",
@@ -195,7 +210,7 @@
         "line": 10
       },
       "key": "OrderPlacedEvent",
-      "provenance": "eea0e59cd4578921"
+      "provenance": "62bc3f813d4188db"
     },
     {
       "kind": "consumes",
@@ -212,7 +227,7 @@
         "line": 7
       },
       "key": "StockReservedEvent",
-      "provenance": "eea0e59cd4578921"
+      "provenance": "62bc3f813d4188db"
     },
     {
       "kind": "publishes",
@@ -229,7 +244,7 @@
         "line": null
       },
       "key": "FulfilOrderJob",
-      "provenance": "eea0e59cd4578921"
+      "provenance": "62bc3f813d4188db"
     },
     {
       "kind": "publishes",
@@ -246,7 +261,7 @@
         "line": null
       },
       "key": "FulfilOrderJob",
-      "provenance": "eea0e59cd4578921"
+      "provenance": "62bc3f813d4188db"
     },
     {
       "kind": "publishes",
@@ -263,7 +278,7 @@
         "line": null
       },
       "key": "OrderPlacedEvent",
-      "provenance": "eea0e59cd4578921"
+      "provenance": "62bc3f813d4188db"
     },
     {
       "kind": "publishes",
@@ -280,7 +295,7 @@
         "line": null
       },
       "key": "StockReservedEvent",
-      "provenance": "eea0e59cd4578921"
+      "provenance": "62bc3f813d4188db"
     },
     {
       "kind": "tests",
@@ -297,7 +312,7 @@
         "line": 17
       },
       "key": "GET catalog/v1/products",
-      "provenance": "eea0e59cd4578921"
+      "provenance": "62bc3f813d4188db"
     },
     {
       "kind": "tests",
@@ -314,7 +329,7 @@
         "line": 17
       },
       "key": "GET catalog/v1/products",
-      "provenance": "eea0e59cd4578921"
+      "provenance": "62bc3f813d4188db"
     },
     {
       "kind": "tests",
@@ -331,7 +346,7 @@
         "line": 17
       },
       "key": "GET catalog/v1/products",
-      "provenance": "eea0e59cd4578921"
+      "provenance": "62bc3f813d4188db"
     },
     {
       "kind": "tests",
@@ -348,7 +363,7 @@
         "line": 17
       },
       "key": "GET orders/v1/cart",
-      "provenance": "eea0e59cd4578921"
+      "provenance": "62bc3f813d4188db"
     },
     {
       "kind": "tests",
@@ -365,7 +380,7 @@
         "line": 24
       },
       "key": "POST orders/v1/cart/items",
-      "provenance": "eea0e59cd4578921"
+      "provenance": "62bc3f813d4188db"
     },
     {
       "kind": "tests",
@@ -382,7 +397,7 @@
         "line": 36
       },
       "key": "POST orders/v1/checkout",
-      "provenance": "eea0e59cd4578921"
+      "provenance": "62bc3f813d4188db"
     },
     {
       "kind": "tests",
@@ -399,7 +414,7 @@
         "line": 36
       },
       "key": "POST orders/v1/checkout",
-      "provenance": "eea0e59cd4578921"
+      "provenance": "62bc3f813d4188db"
     },
     {
       "kind": "tests",
@@ -416,7 +431,7 @@
         "line": 18
       },
       "key": "POST stock/v1/reservations",
-      "provenance": "eea0e59cd4578921"
+      "provenance": "62bc3f813d4188db"
     }
   ]
 }
