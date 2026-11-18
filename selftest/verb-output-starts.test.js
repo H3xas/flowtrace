@@ -204,6 +204,28 @@ test('Verb output AC-7: --starts with a start, --area, --from-handler, --cover-o
   assert.match(none.stderr, /trace requires a start, --area <file> or --starts <file>/);
 });
 
+test('Verb output AC-4: a starts file with CRLF line ends gives the records of the same file with LF line ends', () => {
+  const lines = ['# starts', 'ReservationPage', '', ROUTE, `TwinPage\t${TWIN_B}`];
+  const lf = batch(startsFile('lf-ends.txt', lines));
+  const crlfFile = join(example, 'crlf-ends.txt');
+  writeFileSync(crlfFile, `${lines.join('\r\n')}\r\n`);
+  const crlf = batch(crlfFile);
+  assert.equal(lf.status, 0, lf.stderr);
+  assert.equal(crlf.status, 0, crlf.stderr);
+  assert.equal(crlf.stdout, lf.stdout);
+  assert.deepEqual(crlf.records.map((record) => record.start), ['ReservationPage', ROUTE, 'TwinPage']);
+  assert.equal(crlf.records[2].root.file, TWIN_B);
+});
+
+test('Verb output AC-7: --starts without a file, or followed by an option, is a usage error', () => {
+  for (const args of [['trace', '--starts'], ['trace', '--starts', '--seeds']]) {
+    const run = cli(args);
+    assert.equal(run.status, 2, `${args.join(' ')}: ${run.stderr}`);
+    assert.equal(run.stdout, '');
+    assert.match(run.stderr, /--starts requires a file/);
+  }
+});
+
 // The expected files and lines are the ones the fixture sources are written at, not read back
 // from the facts, so a wrong extraction or a wrong resolution cannot agree with itself.
 const WEB_STARTS = [
