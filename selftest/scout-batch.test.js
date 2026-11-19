@@ -210,8 +210,12 @@ function runCli(args, { cwd, env = {}, config = BATCH_CONFIG }) {
   return { status: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
 }
 
+/**
+ * The output with the checkout path as `<ROOT>` and the batch configuration under the name of
+ * the pinned configuration: a next-command line repeats the `--config` argument it was run with.
+ */
 function unroot(text, dir) {
-  return text.split(dir).join('<ROOT>').split(resolve(dir)).join('<ROOT>');
+  return text.split(dir).join('<ROOT>').split(resolve(dir)).join('<ROOT>').split(BATCH_CONFIG).join(CONFIG);
 }
 
 function walkFiles(dir, prefix = '') {

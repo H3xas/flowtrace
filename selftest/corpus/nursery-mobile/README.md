@@ -83,3 +83,10 @@ kind, ref, via, file:line and parent path removes no node. The node ids, `stats`
 status evidence and the fold stubs changed with the added nodes. The traversal state is now
 `unknown`, because the `onExport` arm walks to its unresolved request. The from-handler
 golden did not change.
+
+Trace JSON then stopped folding: `nodes` and `edges` list the whole walk, so a repeated node
+is a full record and not an `{ id, ref }` stub, and `display.fold` is gone. So
+`trace-plot-detail.golden.json` was captured again for that one cause. The new golden is
+byte-identical to `trace PlotDetailPage --json --no-fold` of the CLI from before the change, and
+that CLI without `--no-fold` gives the old golden byte for byte. The from-handler golden has no
+fold stub and did not change.

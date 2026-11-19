@@ -36,3 +36,5 @@ intercepts skipped as evidence: 0 with no path · 0 matching no route · 0 with 
 parity  cypress-only 0 · playwright-only 0 · both 0 · neither 3 · 0 opaque stubs (never joined)
 
 markdown -> cover.md
+next: flowtrace cases --area harbor.area.txt --config harbor.scout.config.json
+next: flowtrace scaffold --area harbor.area.txt --config harbor.scout.config.json

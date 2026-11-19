@@ -54,6 +54,8 @@ const SEA_CONFIG_PATH = join(ROOT, 'sea-config.json');
 const BLOB_PATH = join(DIST_DIR, 'sea-prep.blob');
 const SEA_FUSE = 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2';
 const START_TIMEOUT_MS = 60_000;
+const VERSION_MODULE = join(ROOT, 'lib', 'version.js');
+const VERSION_MARKER = 'const BUILT_VERSION = null;';
 
 function log(message) {
   console.log(`[build-sea] ${message}`);
@@ -360,6 +362,21 @@ function readSource(filePath) {
 }
 
 /**
+ * The version module with the package version written in. The binary has no package.json
+ * to read at run time, so the version it prints is the one this build read.
+ */
+function withBuiltVersion(src, filePath) {
+  if (filePath !== VERSION_MODULE) return src;
+  const parts = src.split(VERSION_MARKER);
+  if (parts.length !== 2) {
+    throw new Error(`${shown(filePath)} must hold the line "${VERSION_MARKER}" exactly once for the build to write the version into.`);
+  }
+  const { version } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  if (typeof version !== 'string' || version === '') throw new Error('package.json has no version to build in');
+  return parts.join(`const BUILT_VERSION = ${JSON.stringify(version)};`);
+}
+
+/**
  * `src` with `import.meta.url` and every import statement rewritten: a local module is
  * bundled and bound from its module object, anything else is required. The entry and the
  * modules it reaches share this, so both read imports the same way.
@@ -440,7 +457,7 @@ function bundleModule(filePath) {
   const varName = `__mod_${moduleCounter++}`;
   bundled.set(filePath, varName); // set before recursing to guard against cycles
   inProgress.add(filePath);
-  const src = rewriteImports(readSource(filePath), filePath);
+  const src = rewriteImports(withBuiltVersion(readSource(filePath), filePath), filePath);
   const { src: bodySrc, exportNames } = transformExports(src, filePath);
   moduleExports.push({ path: filePath, exports: exportNames.map(({ exported }) => exported) });
 

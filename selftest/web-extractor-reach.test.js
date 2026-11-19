@@ -1297,7 +1297,7 @@ const PLAYWRIGHT_SPEC = "import { test } from '@playwright/test';\n\ntest('reads
 const CYPRESS_REVISION_SPEC = "describe('revisions', () => {\n  it('loads', () => {\n    cy.intercept('GET', '/content/v1/revisions*');\n  });\n});\n";
 
 /** The report keys of `affected --json` without `--dotnet-filter`, as at the base. */
-const AFFECTED_KEYS = 'area,universe,changed,routes,seeds,specs,changedSpecs,uncovered,suites,reasons,fallbacks,fullSuite,widened,widenDropped,braked,stale,exit';
+const AFFECTED_KEYS = 'area,universe,changed,routes,seeds,specs,changedSpecs,uncovered,suites,reasons,fallbacks,fullSuite,widened,widenDropped,braked,stale,exit,next';
 
 function unmappedLine(path) {
   return `unmapped: ${path} — no configured root holds this path, so it selects nothing`;

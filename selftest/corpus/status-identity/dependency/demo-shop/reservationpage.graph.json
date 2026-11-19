@@ -80,7 +80,55 @@
     },
     {
       "id": "n6",
-      "ref": "n3"
+      "repo": "mobile",
+      "kind": "service",
+      "ref": "ReservationService",
+      "file": "src/app/features/reservations/reservation.service.ts",
+      "line": 4,
+      "via": "ctor",
+      "hops": 0,
+      "class": "ReservationService",
+      "homeRepo": "mobile",
+      "methodDepth": 0
+    },
+    {
+      "id": "n7",
+      "repo": "mobile",
+      "kind": "method",
+      "ref": "ReservationService.reserve",
+      "file": "src/app/features/reservations/reservation.service.ts",
+      "line": 8,
+      "via": "body",
+      "hops": 1,
+      "class": "ReservationService",
+      "method": "reserve",
+      "homeRepo": "mobile",
+      "methodDepth": 0
+    },
+    {
+      "id": "n8",
+      "repo": "stock",
+      "kind": "route",
+      "ref": "POST stock/v1/reservations",
+      "file": "src/Controllers/ReservationsController.cs",
+      "line": 18,
+      "via": "literal",
+      "hops": 0,
+      "caller": "ReservationService.reserve",
+      "crossRepo": {
+        "from": "mobile",
+        "to": "stock",
+        "role": []
+      },
+      "homeRepo": "stock",
+      "methodDepth": 0,
+      "summaryWalk": {
+        "traversal": "unknown",
+        "stops": {
+          "unresolved-target": 2,
+          "provider-unavailable": 4
+        }
+      }
     }
   ],
   "edges": [
@@ -108,6 +156,16 @@
       "from": "n1",
       "to": "n6",
       "via": "ctor"
+    },
+    {
+      "from": "n6",
+      "to": "n7",
+      "via": "body"
+    },
+    {
+      "from": "n7",
+      "to": "n8",
+      "via": "literal"
     }
   ],
   "status": {
@@ -169,10 +227,5 @@
     "stops": {},
     "frontier": [],
     "identity": "sha256:203eeaa1c3969e5273e3806e39d605b87f64d52a5a284fec78e474eb7c66bcb9"
-  },
-  "display": {
-    "fold": {
-      "stubs": 1
-    }
   }
 }

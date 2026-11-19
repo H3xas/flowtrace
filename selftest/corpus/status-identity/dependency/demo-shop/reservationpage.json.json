@@ -92,7 +92,54 @@
     },
     {
       "id": "n6",
-      "ref": "n3"
+      "repo": "mobile",
+      "kind": "service",
+      "ref": "ReservationService",
+      "file": "src/app/features/reservations/reservation.service.ts",
+      "line": 4,
+      "via": "ctor",
+      "hops": 0,
+      "class": "ReservationService",
+      "homeRepo": "mobile",
+      "methodDepth": 0
+    },
+    {
+      "id": "n7",
+      "repo": "mobile",
+      "kind": "method",
+      "ref": "ReservationService.reserve",
+      "file": "src/app/features/reservations/reservation.service.ts",
+      "line": 8,
+      "via": "body",
+      "hops": 1,
+      "class": "ReservationService",
+      "method": "reserve",
+      "homeRepo": "mobile",
+      "methodDepth": 0
+    },
+    {
+      "id": "n8",
+      "repo": "stock",
+      "kind": "route",
+      "ref": "POST stock/v1/reservations",
+      "file": "src/Controllers/ReservationsController.cs",
+      "line": 18,
+      "via": "literal",
+      "hops": 0,
+      "caller": "ReservationService.reserve",
+      "crossRepo": {
+        "from": "mobile",
+        "to": "stock",
+        "role": []
+      },
+      "homeRepo": "stock",
+      "methodDepth": 0,
+      "summaryWalk": {
+        "traversal": "unknown",
+        "stops": {
+          "unresolved-target": 2
+        }
+      }
     }
   ],
   "edges": [
@@ -158,6 +205,30 @@
           "line": 9
         }
       ]
+    },
+    {
+      "from": "n6",
+      "to": "n7",
+      "via": "body",
+      "fromRepo": "mobile",
+      "toRepo": "mobile"
+    },
+    {
+      "from": "n7",
+      "to": "n8",
+      "via": "literal",
+      "fromRepo": "mobile",
+      "toRepo": "stock",
+      "evidence": [
+        {
+          "key": "[\"mobile\",\"gateway_call\",\"src/app/features/reservations/reservation.service.ts\",9,\"ReservationService\",\"reserve\",\"POST\",\"stock/v1/reservations\"]",
+          "repo": "mobile",
+          "type": "gateway_call",
+          "file": "src/app/features/reservations/reservation.service.ts",
+          "line": 9
+        }
+      ],
+      "caller": "ReservationService.reserve"
     }
   ],
   "sinks": [],
@@ -249,10 +320,5 @@
     "stops": {},
     "frontier": [],
     "identity": "sha256:4abca16192e5e703a3b40dd1df6ff207390d2598fe9add6016d01588df29e866"
-  },
-  "display": {
-    "fold": {
-      "stubs": 1
-    }
   }
 }

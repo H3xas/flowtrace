@@ -27,7 +27,7 @@
       "exit": 0,
       "entry": "resolved",
       "budgetHit": false,
-      "unresolvedMarkers": 5,
+      "unresolvedMarkers": 8,
       "outside": []
     },
     {
@@ -75,7 +75,7 @@
       "exit": 0,
       "entry": "resolved",
       "budgetHit": false,
-      "unresolvedMarkers": 5,
+      "unresolvedMarkers": 11,
       "outside": []
     },
     {
