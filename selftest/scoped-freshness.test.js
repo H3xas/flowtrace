@@ -126,12 +126,18 @@ function wholeTreeDigest(dir) {
   return createHash('sha1').update([...changed].sort().join('\n')).digest('hex');
 }
 
-/** A `git` on PATH that logs each call's arguments and runs the real one, or fails one command. */
-function wrappedGit(t, { fail = null } = {}) {
+/**
+ * A `git` on PATH that logs each call's arguments and runs the real one. `fail` refuses every
+ * call that has that word as an argument; `failArgv` is a shell pattern over the whole
+ * argument line and refuses only the calls it matches. A refused call is logged first.
+ */
+function wrappedGit(t, { fail = null, failArgv = null } = {}) {
   const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
   const bin = tempDir(t, 'flowtrace-scoped-git-');
   const log = join(bin, 'calls.log');
-  const refuse = fail ? `for arg in "$@"; do if [ "$arg" = "${fail}" ]; then exit 128; fi; done\n` : '';
+  let refuse = '';
+  if (failArgv) refuse = `case "$*" in\n  ${failArgv}) exit 128 ;;\nesac\n`;
+  else if (fail) refuse = `for arg in "$@"; do if [ "$arg" = "${fail}" ]; then exit 128; fi; done\n`;
   writeFileSync(join(bin, 'git'), `#!/bin/sh\nprintf '%s\\n' "$*" >> "${log}"\n${refuse}exec "${realGit}" "$@"\n`);
   chmodSync(join(bin, 'git'), 0o755);
   return {
@@ -317,6 +323,239 @@ test('Scoped freshness AC-9: one discovery for each root, one HEAD read and one 
     assert.equal(freshness(dir, shopOnly).shop, 'matching');
     assert.equal(freshness(dir).shop, 'matching');
   });
+});
+
+const SCOPED_STATUS = '--literal-pathspecs status --porcelain -z --no-renames --untracked-files=all --';
+const isScopedStatus = (line) => line.startsWith('--literal-pathspecs status ');
+const isLegacyStatus = (line) => line === 'status --porcelain';
+const FAIL_LEGACY = "'status --porcelain'";
+const FAIL_SCOPED = "'--literal-pathspecs status '*";
+const FIELD_SIZES = [2, 8];
+// Which roots keep a fact set without `dirtyScope`: every root, none, or every other one.
+const FIELD_MODES = { 'legacy only': () => true, 'scoped only': () => false, mixed: (index) => index % 2 === 1 };
+const plural = (count, one, many) => (count === 1 ? one : many);
+
+/**
+ * One working tree with `count` roots. `r1` serves the area's route. `r1` and `r2` both name
+ * `../shared` as their Cypress folder, so two scopes share a path; every other scope is its own root.
+ */
+function fieldTree(t, count) {
+  const dir = tempDir(t);
+  write(dir, '.gitignore', 'out/\n*.baseline.json\n');
+  write(dir, 'r1/src/app.ts', SHOP_ROUTE);
+  for (let index = 2; index <= count; index += 1) write(dir, `r${index}/src/app.ts`, `export const r${index} = ${index};\n`);
+  write(dir, 'shared/visit.cy.ts', "cy.visit('/shared');\n");
+  write(dir, 'notes/readme.md', 'notes\n');
+  write(dir, AREA, 'GET shop/v1/items\n');
+  const repos = [];
+  for (let index = 1; index <= count; index += 1) {
+    repos.push({
+      id: `r${index}`, kind: 'web', root: `r${index}`,
+      ...(index <= 2 ? { cypressSubpath: '../shared' } : {}),
+      ...(index === 3 ? { srcSubpath: 'src' } : {}),
+    });
+  }
+  writeFileSync(join(dir, CONFIG), JSON.stringify({ out: 'out', repos }, null, 2));
+  git(dir, 'init', '-q');
+  save(dir, 'fixture');
+  return dir;
+}
+
+/** The fact files of `fieldTree`, with the roots `mode` names rewritten as sets without `dirtyScope`. */
+function field(t, count, mode, { dirty = false } = {}) {
+  const dir = fieldTree(t, count);
+  if (dirty) {
+    write(dir, 'r1/src/pre.ts', 'export const pre = 1;\n');
+    write(dir, 'notes/pre.md', 'pre\n');
+  }
+  extract(dir);
+  for (let index = 1; index <= count; index += 1) {
+    if (FIELD_MODES[mode](index)) asLegacy(dir, `r${index}`, dirty ? { dirtyDigest: wholeTreeDigest(dir) } : {});
+  }
+  return dir;
+}
+
+function scopedEntriesOf(dir, scope) {
+  return git(dir, '--literal-pathspecs', 'status', '--porcelain', '-z', '--no-renames', '--untracked-files=all', '--', ...scope).split('\0').filter(Boolean);
+}
+
+/** The digest the scoped rule gives a scope, from a direct read of its paths. */
+function scopedDigestOf(dir, scope) {
+  return createHash('sha1').update(scopedEntriesOf(dir, scope).sort().join('\0')).digest('hex');
+}
+
+const wholeTreeLines = (dir) => git(dir, 'status', '--porcelain').trim().split('\n').filter((line) => line.length > 0).length;
+
+function factFilesDigest(dir) {
+  const folder = join(dir, 'out', 'facts');
+  return createHash('sha256').update(Buffer.concat(readdirSync(folder).sort().map((name) => readFileSync(join(folder, name))))).digest('hex');
+}
+
+const statusWord = (line) => line.split(' ').includes('status');
+
+/** Edits inside the scope of `r2`, inside the folder `r1` and `r2` share, and in no scope. */
+function editField(dir) {
+  write(dir, 'r2/src/new.ts', 'export const fresh = 1;\n');
+  write(dir, 'shared/extra.cy.ts', "cy.visit('/shared/extra');\n");
+  write(dir, 'notes/readme.md', 'edited\n');
+}
+
+test('Scoped freshness AC-9: read counts at 2 and 8 roots', async (t) => {
+  const verbs = [
+    ['scope', '--area', AREA, '--json'],
+    ['cover', '--area', AREA, '--json'],
+    ['trace', 'GET shop/v1/items', '--json'],
+    ['check', '--area', AREA, '--json'],
+    ['affected', '--area', AREA, '--json'],
+  ];
+  for (const count of FIELD_SIZES) {
+    for (const mode of Object.keys(FIELD_MODES)) {
+      await t.test(`${count} roots, ${mode} facts`, (st) => {
+        const dir = field(st, count, mode, { dirty: true });
+        const sets = setsOf(dir);
+        const scoped = sets.filter((set) => set.dirtyScope);
+        const legacyIds = sets.filter((set) => !set.dirtyScope).map((set) => set.repo);
+        assert.equal(scoped.length + legacyIds.length, count);
+        assert.equal(legacyIds.length, { 'legacy only': count, 'scoped only': 0, mixed: count / 2 }[mode]);
+        const union = [...new Set(scoped.flatMap((set) => set.dirtyScope))].sort();
+        for (const set of scoped) assert.equal(set.dirtyDigest, scopedDigestOf(dir, set.dirtyScope), `${set.repo}: the stored digest is the digest of a direct read of its scope`);
+        for (const id of legacyIds) assert.equal(header(dir, id).dirtyDigest, wholeTreeDigest(dir), `${id}: the stored digest is the whole-worktree digest`);
+        const expectedStatus = [
+          ...(legacyIds.length > 0 ? ['status --porcelain'] : []),
+          ...(scoped.length > 0 ? [`${SCOPED_STATUS} ${union.join(' ')}`] : []),
+        ].sort();
+        // The edits reach the scopes of r1 (through the shared folder) and r2; a set without a scope sees every edit.
+        const edited = (id) => (legacyIds.includes(id) || id === 'r1' || id === 'r2' ? 'worktree-stale' : 'matching');
+        const states = [
+          ['as extracted', () => {}, () => 'matching'],
+          ['edited inside and outside the scopes', () => editField(dir), edited],
+        ];
+        for (const [state, change, expectedFreshness] of states) {
+          change();
+          for (const args of verbs) {
+            const label = `${count} roots, ${mode}, ${state}, ${args[0]}`;
+            const counter = wrappedGit(st);
+            const result = cli(dir, args, counter.env);
+            const control = cli(dir, args);
+            assert.deepEqual({ status: result.status, stdout: result.stdout, stderr: result.stderr }, { status: control.status, stdout: control.stdout, stderr: control.stderr }, `${label}: the wrapped run gives the output of an unwrapped run`);
+            const calls = counter.calls();
+            assert.equal(calls.filter((line) => line === 'rev-parse HEAD').length, 1, `${label}: one HEAD read: ${calls.join(' | ')}`);
+            assert.ok(calls.filter((line) => line === DISCOVERY).length <= count, `${label}: at most one discovery for each root`);
+            assert.deepEqual(calls.filter(statusWord).sort(), expectedStatus, `${label}: the status reads`);
+            assert.equal(calls.filter((line) => line.startsWith('ls-files') && !line.includes('--others')).length, 0, `${label}: no ls-files for freshness`);
+          }
+          const read = JSON.parse(cli(dir, verbs[0]).stdout);
+          assert.deepEqual(read.freshness.sets, sets.map((set) => ({ repo: set.repo, freshness: expectedFreshness(set.repo) })), `${count} roots, ${mode}, ${state}: the freshness of each set`);
+        }
+      });
+    }
+  }
+});
+
+test('Scoped freshness AC-9: separate status failures', async (t) => {
+  for (const count of FIELD_SIZES) {
+    await t.test(`${count} roots in one working tree, one status read refused at a time`, (st) => {
+      const dir = field(st, count, 'mixed');
+      assert.equal(cli(dir, ['check', '--area', AREA, '--write-baseline']).status, 0);
+      const sets = setsOf(dir);
+      const sha = sets[0].headSha.slice(0, 7);
+      let edited = false;
+      const stages = [
+        { label: 'unchanged HEAD, tree as extracted', moved: false, edited: false },
+        { label: 'unchanged HEAD, tree edited', moved: false, edited: true },
+        { label: 'moved HEAD, tree edited', moved: true, edited: true },
+      ];
+      for (const stage of stages) {
+        if (stage.edited && !edited) {
+          editField(dir);
+          edited = true;
+        }
+        if (stage.moved) git(dir, 'commit', '--allow-empty', '-q', '-m', 'move HEAD');
+        const head = git(dir, 'rev-parse', 'HEAD').trim().slice(0, 7);
+        const before = factFilesDigest(dir);
+        for (const failing of ['legacy', 'scoped']) {
+          const label = `${count} roots, ${stage.label}, ${failing} status refused`;
+          const failsSet = (set) => (failing === 'legacy') === !set.dirtyScope;
+          const freshnessOf = (set) => {
+            if (stage.moved) return 'head-stale';
+            if (failsSet(set)) return 'not-observed';
+            if (!set.dirtyScope) return stage.edited ? 'worktree-stale' : 'matching';
+            return scopedEntriesOf(dir, set.dirtyScope).length > 0 ? 'worktree-stale' : 'matching';
+          };
+          const messageOf = (set) => {
+            const state = freshnessOf(set);
+            if (state === 'worktree-stale') {
+              const changed = set.dirtyScope ? scopedEntriesOf(dir, set.dirtyScope).length : wholeTreeLines(dir);
+              return `flowtrace: facts for ${set.repo} predate ${changed} uncommitted ${plural(changed, 'change', 'changes')} in the working tree (extracted at ${sha}, still HEAD) — not stale, gates nothing`;
+            }
+            if (state === 'head-stale') {
+              const changed = failsSet(set) ? 0 : set.dirtyScope ? scopedEntriesOf(dir, set.dirtyScope).length : wholeTreeLines(dir);
+              return `flowtrace: facts for ${set.repo} are stale (extracted at ${sha}, HEAD ${head}; ${changed} changed ${plural(changed, 'file', 'files')}) — run flowtrace extract --repo ${set.repo}`;
+            }
+            return null;
+          };
+          const expectedFreshness = sets.map((set) => ({ repo: set.repo, freshness: freshnessOf(set) }));
+          const expectedWarnings = sets.map(messageOf).filter(Boolean);
+          const gated = stage.moved || expectedFreshness.some((entry) => entry.freshness === 'worktree-stale');
+          const refused = () => wrappedGit(st, { failArgv: failing === 'legacy' ? FAIL_LEGACY : FAIL_SCOPED });
+          const reads = (counter, verb) => {
+            const calls = counter.calls();
+            assert.equal(calls.filter(isLegacyStatus).length, 1, `${label}, ${verb}: one whole-worktree status read: ${calls.join(' | ')}`);
+            assert.equal(calls.filter(isScopedStatus).length, 1, `${label}, ${verb}: one scoped status read: ${calls.join(' | ')}`);
+            assert.equal(calls.filter((line) => line === 'rev-parse HEAD').length, 1, `${label}, ${verb}: one HEAD read`);
+          };
+
+          const scopeCounter = refused();
+          const scope = cli(dir, ['scope', '--area', AREA, '--json'], scopeCounter.env);
+          assert.equal(scope.status, 0, scope.stderr);
+          assert.deepEqual(JSON.parse(scope.stdout).freshness.sets, expectedFreshness, `${label}: the freshness of each set`);
+          assert.deepEqual(scope.stderr.split('\n').filter((line) => line.startsWith('flowtrace: facts for')), expectedWarnings, `${label}: the warnings`);
+          reads(scopeCounter, 'scope');
+
+          const checkCounter = refused();
+          const checked = cli(dir, ['check', '--area', AREA, '--json'], checkCounter.env);
+          assert.equal(checked.status, gated ? 4 : 0, `${label}: the check gate: ${checked.stdout}${checked.stderr}`);
+          assert.deepEqual(JSON.parse(checked.stdout).stale, expectedWarnings, `${label}: the stale lines of check`);
+          reads(checkCounter, 'check');
+
+          const affectedCounter = refused();
+          const affected = cli(dir, ['affected', '--area', AREA, '--json'], affectedCounter.env);
+          const doc = JSON.parse(affected.stdout);
+          assert.equal(affected.status, stage.moved ? 4 : 3, `${label}: affected exit: ${affected.stderr}`);
+          assert.deepEqual(doc.stale.map((entry) => entry.message), expectedWarnings, `${label}: the stale entries of affected`);
+          assert.deepEqual(doc.fallbacks.filter((entry) => entry.rung === 'stale-index').map((entry) => entry.reason), stage.moved ? expectedWarnings : [], `${label}: the stale-index fallbacks`);
+          reads(affectedCounter, 'affected');
+          assert.equal(factFilesDigest(dir), before, `${label}: the fact files are untouched`);
+        }
+      }
+    });
+  }
+});
+
+test('Scoped freshness AC-9: clean tracked sibling', (t) => {
+  const dir = tempDir(t);
+  write(dir, 'seed.txt', 'seed\n');
+  git(dir, 'init', '-q');
+  save(dir, 'seed');
+  write(dir, 'd/u', 'untracked\n');
+  const bytes = (...args) => execFileSync('git', args, { cwd: dir, env: { ...process.env, ...FIXTURE_ENV } });
+  const detailed = () => bytes('status', '--porcelain=v2', '-z', '--untracked-files=all');
+  const legacy = () => bytes('status', '--porcelain');
+  const scoped = () => bytes('--literal-pathspecs', 'status', '--porcelain', '-z', '--no-renames', '--untracked-files=all', '--', 'd');
+
+  const aloneDetailed = detailed();
+  const aloneLegacy = legacy();
+  assert.deepEqual(aloneDetailed, Buffer.from('? d/u\0'));
+  assert.deepEqual(aloneLegacy, Buffer.from('?? d/\n'), 'a wholly untracked directory is one line');
+
+  write(dir, 'd/t', 'tracked\n');
+  git(dir, 'add', 'd/t');
+  git(dir, 'commit', '-q', '-m', 'track a sibling');
+  assert.deepEqual(detailed(), aloneDetailed, 'the detailed stream does not see the tracked sibling');
+  assert.deepEqual(legacy(), Buffer.from('?? d/u\n'), 'with a clean tracked sibling the line names the file');
+  assert.notDeepEqual(legacy(), aloneLegacy);
+  assert.deepEqual(scoped(), Buffer.from('?? d/u\0'));
+  assert.equal(scopedDigestOf(dir, ['d']), createHash('sha1').update('?? d/u').digest('hex'));
 });
 
 test('Scoped freshness AC-10: the freshness reads start no ls-files, and extraction and HEAD checks keep their values', (t) => {
