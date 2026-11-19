@@ -9,7 +9,7 @@ import { join, resolve } from 'node:path';
 import test from 'node:test';
 
 import { CACHE_DIR, CACHE_FORMAT, createScoutCache } from '../lib/scout-cache.js';
-import { createScout } from '../lib/scout.js';
+import { ANSWER_EXITS, createScout } from '../lib/scout.js';
 import { CASES, CONFIG, INVOCATIONS, caseRunner, shape } from './corpus/buoy-signals/pinned.mjs';
 import { CLI, REPO_ROOT } from './helpers.js';
 
@@ -73,8 +73,8 @@ function cleanEnv(extra = {}) {
   return { ...env, ...extra };
 }
 
-function runCli(dir, args, env = {}) {
-  const result = spawnSync(process.execPath, [CLI, ...args, '--config', CONFIG], { cwd: dir, encoding: 'utf8', env: cleanEnv(env) });
+function runCli(dir, args, env = {}, config = CONFIG) {
+  const result = spawnSync(process.execPath, [CLI, ...args, '--config', config], { cwd: dir, encoding: 'utf8', env: cleanEnv(env) });
   if (result.error) throw result.error;
   return { status: result.status, stdout: unroot(result.stdout, dir), stderr: unroot(result.stderr, dir) };
 }
@@ -141,13 +141,18 @@ const ANSWER = { status: 0, signal: null, error: null, stdout: OUT_TEXT, stderr:
  * One invocation in this process: one store, one wrapper, one pass loop over `ask`, then the
  * write. Gives the answers and the lookups that started a process.
  */
-async function invocation({ root, bin, out, env = {}, answer = () => ANSWER, ask = (lookups) => lookups.outbound(root, 'HarborBridge'), roots = [root] }) {
+async function invocation({
+  root, bin, out, env = {}, answer = () => ANSWER, ask = (lookups) => lookups.outbound(root, 'HarborBridge'), roots = [root],
+  concurrency, runBatch,
+}) {
   const calls = [];
   const store = createScoutCache({ outDir: out, bin, env: { PATH: process.env.PATH, ...env } });
   const scout = createScout({
     bin,
     outDir: out,
     repos: roots.map((path) => ({ id: path, kind: 'backend', root: path, scout: true })),
+    ...(concurrency === undefined ? {} : { concurrency }),
+    ...(runBatch === undefined ? {} : { runBatch }),
     runAsync: async (command, args, options) => {
       calls.push(`${options.cwd} ${args.join(' ')}`);
       const result = answer(args, options);
@@ -295,6 +300,153 @@ test('Scout lookup cache AC-18: only a classified answer is kept, and each answe
     assert.equal(again.calls.length, 0);
     assert.deepEqual(shape(again.edges), (({ calls, ...rest }) => rest)(LOOKUPS.cases.outbound.edges));
   });
+});
+
+// The frozen cases give "no symbol matches" with exit 0, but `refs <symbol> --out` exits 3 for it.
+const NO_MATCH_EXIT_3 = { status: 3, signal: null, error: null, stdout: 'no symbol matches\n', stderr: '' };
+const REPLY_EXITS = [0, 1, 2, 3, 4, 127];
+const EXTRA_REPLIES = {
+  outbound: [
+    { name: 'a cut section', result: { stdout: OUT_TEXT.slice(0, 40) } },
+    { name: 'a header only', result: { stdout: 'outbound:\n  uses-type (1):\n' } },
+  ],
+  inbound: [],
+  impact: [],
+};
+
+test('Scout lookup cache AC-18: a lookup is kept on every exit its classifier reads as an answer', async (t) => {
+  assert.deepEqual(Object.keys(ANSWER_EXITS).sort(), Object.keys(CASES).sort(), 'each lookup kind has a row and frozen cases');
+  for (const [kind, cases] of Object.entries(CASES)) {
+    const replies = [...cases, ...EXTRA_REPLIES[kind]].filter((item) => !item.throws && !item.result.signal && !item.result.error);
+    for (const item of replies) {
+      await t.test(`${kind}: ${item.name}`, async (st) => {
+        const b = bench(st);
+        const ask = (lookups) => ARGUMENTS[kind](lookups, b.root);
+        for (const status of REPLY_EXITS) {
+          const answer = () => ({ stderr: '', signal: null, error: null, ...item.result, status });
+          const out = join(b.dir, `out-${status}`);
+          const first = await invocation({ ...b, out, answer, ask });
+          const again = await invocation({ ...b, out, answer, ask });
+          assert.deepEqual(shape(again.result), shape(first.result), `exit ${status}: a kept answer is the classified answer`);
+          assert.equal(Boolean(again.result.noMatch), Boolean(first.result.noMatch), `exit ${status}: a kept answer keeps noMatch`);
+          assert.equal(again.calls.length, shape(first.result).unavailable ? 1 : 0, `exit ${status}: kept when its classifier reads an answer`);
+        }
+      });
+    }
+  }
+});
+
+test('Scout lookup cache AC-18: an outbound no-match reply with exit 3 is kept on each way a lookup runs', async (t) => {
+  const noMatch = (result) => {
+    assert.equal(result.noMatch, true);
+    assert.equal(result.length, 0);
+    assert.deepEqual(result.counts, {});
+    assert.equal(Boolean(result.unavailable), false);
+  };
+  await t.test('one process for each lookup', async (st) => {
+    const b = bench(st);
+    const answer = () => NO_MATCH_EXIT_3;
+    const first = await invocation({ ...b, answer, concurrency: 1 });
+    noMatch(first.result);
+    assert.equal(first.calls.length, 1);
+    const again = await invocation({ ...b, answer, concurrency: 1 });
+    noMatch(again.result);
+    assert.equal(again.calls.length, 0, 'the next invocation starts no process');
+  });
+  await t.test('a record of one batch', async (st) => {
+    const b = bench(st);
+    const batches = [];
+    const runBatch = async (command, argvs) => {
+      batches.push(argvs);
+      return { results: argvs.map(() => NO_MATCH_EXIT_3), refused: false };
+    };
+    const ask = (lookups) => ['HarborBridge', 'SignalRelay'].map((name) => lookups.outbound(b.root, name));
+    const first = await invocation({ ...b, concurrency: 2, runBatch, ask });
+    first.result.forEach(noMatch);
+    assert.equal(batches.length, 1, 'the lookups ran as one batch');
+    const again = await invocation({ ...b, concurrency: 2, runBatch, ask });
+    again.result.forEach(noMatch);
+    assert.equal(batches.length, 1, 'the next invocation starts no batch');
+    assert.equal(again.calls.length, 0, 'and no process');
+  });
+  await t.test('the synchronous lookup', (st) => {
+    const b = bench(st);
+    const sync = () => {
+      const calls = [];
+      const store = createScoutCache({ outDir: b.out, bin: b.bin, env: { PATH: process.env.PATH } });
+      const scout = createScout({
+        bin: b.bin, outDir: b.out, repos: [{ id: 'api', kind: 'backend', root: b.root, scout: true }], store,
+        run: (command, args) => { calls.push(args.join(' ')); return NO_MATCH_EXIT_3; },
+      });
+      const edges = scout.outbound(b.root, 'HarborBridge');
+      store.persist();
+      return { edges, calls };
+    };
+    const first = sync();
+    noMatch(first.edges);
+    assert.equal(first.calls.length, 1);
+    const again = sync();
+    noMatch(again.edges);
+    assert.equal(again.calls.length, 0);
+  });
+  const refused = {
+    'with the index-changed line on stderr': { ...NO_MATCH_EXIT_3, stderr: INDEX_CHANGED },
+    'ended by a signal': { ...NO_MATCH_EXIT_3, status: null, signal: 'SIGTERM' },
+    'with a start error': { ...NO_MATCH_EXIT_3, status: null, error: Object.assign(new Error('timed out'), { code: 'ETIMEDOUT' }) },
+    'with no reply': { ...NO_MATCH_EXIT_3, stdout: '' },
+  };
+  for (const [name, reply] of Object.entries(refused)) {
+    await t.test(`a reply ${name} is not kept`, async (st) => {
+      const b = bench(st);
+      const answer = () => reply;
+      await invocation({ ...b, answer });
+      assert.equal((await invocation({ ...b, answer })).calls.length, 1);
+      assert.deepEqual(cacheFiles(b.out), []);
+    });
+  }
+});
+
+test('Scout lookup cache AC-16: scope, cover and trace start no process for an exit-3 no-match lookup an earlier verb answered', (t) => {
+  const wrapperConfig = (dir) => {
+    const wrapper = join(dir, 'scout', 'scout-exit3.sh');
+    // `refs <symbol> --out` exits 3 for a symbol the index does not hold, as the real index does.
+    writeFileSync(wrapper, [
+      '#!/bin/sh',
+      'here=$(dirname "$0")',
+      'out=$("$here/scout-stub.mjs" "$@")',
+      'status=$?',
+      'printf "%s\\n" "$out"',
+      'if [ "$status" = 0 ] && [ "$out" = "no symbol matches" ]; then',
+      '  case "$*" in *--out*) echo "$*" >> "$FLOWTRACE_EXIT3_LOG"; exit 3 ;; esac',
+      'fi',
+      'exit "$status"',
+      '',
+    ].join('\n'));
+    chmodSync(wrapper, 0o755);
+    const name = 'harbor.exit3.config.json';
+    const config = JSON.parse(readFileSync(join(dir, CONFIG), 'utf8'));
+    config.scout.bin = 'scout/scout-exit3.sh';
+    writeFileSync(join(dir, name), JSON.stringify(config));
+    return name;
+  };
+  const cached = prepare(t);
+  publish(cached, 'generation-1');
+  const plain = prepare(t);
+  const cachedConfig = wrapperConfig(cached);
+  const plainConfig = wrapperConfig(plain);
+  const exit3 = join(cached, 'exit3.log');
+  const seen = [];
+  for (const [index, name] of ['scope', 'cover', 'trace-area'].entries()) {
+    const verb = INVOCATIONS.find((item) => item.name === name);
+    const log = join(cached, `lookups-${index}.log`);
+    const withCache = runCli(cached, verb.args, { FLOWTRACE_STUB_LOG: log, FLOWTRACE_EXIT3_LOG: exit3 }, cachedConfig);
+    const without = runCli(plain, verb.args, { FLOWTRACE_STUB_LOG: join(plain, `lookups-${index}.log`), FLOWTRACE_EXIT3_LOG: join(plain, 'exit3.log') }, plainConfig);
+    assert.deepEqual(withCache, without, `${name} prints what a run with no cache prints`);
+    const lookups = readLog(log).map((line) => unroot(line, cached));
+    for (const lookup of lookups) assert.ok(!seen.includes(lookup), `${name} asked again: ${lookup}`);
+    seen.push(...lookups);
+  }
+  assert.ok(readFileSync(exit3, 'utf8').split('\n').filter(Boolean).length > 0, 'the index answered some lookup with exit 3');
 });
 
 test('Scout lookup cache AC-18: a root whose record cannot certify the run keeps nothing', async (t) => {

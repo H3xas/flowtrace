@@ -117,7 +117,7 @@ environment value.
 To keep an answer, flowtrace needs all of these:
 
 - The process started, was not stopped by a signal or by the timeout, and did not write more than the output limit.
-- The exit status is one that its lookup kind reads as an answer: 0 for `refs --out`, 0 or 3 for `refs --json` and `impact`.
+- The exit status is 0 or 3 for `refs --out`, `refs --json` and `impact`. A zero hit exits 3, so the reply decides whether the lookup is an answer.
 - The reply is an answer, not a reply marked `unavailable`.
 - stderr has no line `index for <repo> changed while this query ran`.
 
@@ -157,4 +157,4 @@ older rule: for them, a reply that names no match is marked `unavailable`.
 A `refs --out` reply is an answer only in two forms. The first is the index's own
 `no symbol matches` line. The second is an `outbound:` section in which each kind lists as
 many rows as its header line shows. Any other reply, also one with exit 0, is a lookup that
-the index did not answer.
+the index did not answer. The `no symbol matches` line is an answer with exit 0 and with exit 3.
