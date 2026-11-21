@@ -11,9 +11,13 @@
   field can reach the local in its declaration or in the first assignment after a declaration with
   no value. The call can use `.`, `?.` or `!.`, with or without a type-argument list. A later
   write to the local, the end of its block and the end of its method end the link. An increment
-  or a decrement is a write. A deconstruction that names the local, such as
-  `(shaper, terms) = ...`, is a write. So is a reference alias made with `ref`, also inside a
-  conditional.
+  or a decrement is a write. A deconstruction target that is the local itself, such as
+  `(shaper, terms) = ...` or `(@shaper, terms) = ...`, is a write. So is a reference alias made
+  with `ref`, also inside a conditional. A write takes effect after the value it assigns. A call
+  in that value, as in `(shaper, result) = (other, shaper.Apply(terms))`, still gives its fact.
+  A lambda or an anonymous method in the value is the exception, because it runs after the
+  write. A name that a target only reads, such as the index in `(cache[shaper], count) = ...`,
+  is no write.
 - Run `extract` and then `join` again with this version. A fact set that an older version wrote
   has no closed key, so those receivers stay unresolved until it is regenerated.
 
@@ -22,5 +26,5 @@
 - With no registration for a closed interface, `trace` and `routes-of` follow each class that
   declares exactly that interface as an `interface_fanout` edge. A registration still wins. The
   walk keeps the first sixteen classes by name and reports the rest as a `fan-out-cap` stop, and
-  each such edge counts as inferred evidence. A closed interface with no registration and no
-  declaring class stays unresolved, also when a namespace qualifier spells it.
+  each such edge counts as inferred evidence. If a closed interface has no registration and no
+  declaring class, it stays unresolved. A namespace qualifier in its spelling does not change this.

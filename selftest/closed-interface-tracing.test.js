@@ -915,6 +915,248 @@ test('Closed interface tracing AC-4: a route does not reach a shaper that a deco
   }
 });
 
+const SHAPER_ORDER = `namespace Lighthouse.Api.Pipelines
+{
+    public class Ordering
+    {
+        private readonly ShaperA _a;
+        private readonly ShaperB _b;
+
+        public Ordering(ShaperA a, ShaperB b)
+        {
+            _a = a;
+            _b = b;
+        }
+
+        public void TupleValueCalls(string terms)
+        {
+            IShaper shaper = _a;
+            string result;
+            shaper.Before();
+            (shaper, result) = (_b, shaper.Apply(terms));
+            shaper.After();
+        }
+
+        public void PlainValueCalls(string terms)
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            shaper = Wrap(shaper.Apply(terms));
+            shaper.After();
+        }
+
+        public void VerbatimValueCalls(string terms)
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            @shaper = Wrap(shaper.Apply(terms));
+            shaper.After();
+        }
+
+        public void CompoundValueCalls(string terms)
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            shaper ??= Wrap(shaper.Apply(terms));
+            shaper.After();
+        }
+
+        public void LambdaValue(string terms)
+        {
+            IShaper shaper = _a;
+            Func<string> run;
+            shaper.Before();
+            (shaper, run) = (_b, () => shaper.Apply(terms));
+            shaper.After();
+        }
+
+        public void DelegateValue(string terms)
+        {
+            IShaper shaper = _a;
+            Func<string> run;
+            shaper.Before();
+            (shaper, run) = (_b, delegate { return shaper.Apply(terms); });
+            shaper.After();
+        }
+
+        public void KeyRead(string terms)
+        {
+            var cache = new Dictionary<IShaper, string>();
+            IShaper shaper = _a;
+            int count;
+            (cache[shaper], count) = (terms, 1);
+            shaper.After();
+        }
+
+        public void NestedKeyRead(string terms, bool flag)
+        {
+            var cache = new Dictionary<IShaper, string>();
+            IShaper shaper = _a;
+            int count;
+            ((cache[shaper], flag), count) = ((terms, true), 1);
+            shaper.After();
+        }
+
+        public void ArgumentRead(string terms)
+        {
+            IShaper shaper = _a;
+            int count;
+            (Slot(shaper), count) = (terms, 1);
+            shaper.After();
+        }
+
+        public void GenericArgumentRead(string terms)
+        {
+            IShaper shaper = _a;
+            int count;
+            (Slot<IShaper>(shaper), count) = (terms, 1);
+            shaper.After();
+        }
+
+        public void MemberTarget(Holder holder)
+        {
+            IShaper shaper = _a;
+            int count;
+            (holder.Shaper, count) = (_b, 1);
+            shaper.After();
+        }
+
+        public void VerbatimTarget(string terms)
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            (@shaper, terms) = (_b, terms);
+            shaper.After();
+        }
+
+        public void NestedVerbatimTarget(string terms, bool flag)
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            ((flag, @shaper), terms) = ((true, _b), terms);
+            shaper.After();
+        }
+
+        public void WriteInsideIndex(string terms)
+        {
+            var cache = new Dictionary<IShaper, string>();
+            IShaper shaper = _a;
+            int count;
+            shaper.Before();
+            (cache[(shaper) = _b], count) = (terms, 1);
+            shaper.After();
+        }
+
+        public void CallInsideIndexOfValue(string terms)
+        {
+            IShaper shaper = _a;
+            var cache = new Dictionary<string, string>();
+            (cache[terms], shaper) = (shaper.Apply(terms), _b);
+            shaper.After();
+        }
+    }
+}
+`;
+
+test('Closed interface tracing AC-4: a write takes effect after the value it assigns, and a name that only a target reads is no write', (t) => {
+  const dir = repo(t, { 'Pipelines/Ordering.cs': SHAPER_ORDER });
+  const facts = extractRepoFacts(dir, 'api');
+  const method = (name) => lineOf(SHAPER_ORDER, `public void ${name}(`);
+  const within = (name, call) => lineOf(SHAPER_ORDER, `shaper.${call}(`, method(name));
+  const site = (name, call) => `${name}: _a.${call} @${within(name, call)}`;
+  assert.deepEqual(callSites(facts, 'Ordering'), [
+    site('TupleValueCalls', 'Before'),
+    site('TupleValueCalls', 'Apply'),
+    site('PlainValueCalls', 'Before'),
+    site('PlainValueCalls', 'Apply'),
+    site('VerbatimValueCalls', 'Before'),
+    site('VerbatimValueCalls', 'Apply'),
+    site('CompoundValueCalls', 'Before'),
+    site('CompoundValueCalls', 'Apply'),
+    site('LambdaValue', 'Before'),
+    site('DelegateValue', 'Before'),
+    site('KeyRead', 'After'),
+    site('NestedKeyRead', 'After'),
+    site('ArgumentRead', 'After'),
+    site('GenericArgumentRead', 'After'),
+    site('MemberTarget', 'After'),
+    site('VerbatimTarget', 'Before'),
+    site('NestedVerbatimTarget', 'Before'),
+    site('WriteInsideIndex', 'Before'),
+    site('CallInsideIndexOfValue', 'Apply'),
+  ].sort());
+});
+
+test('Closed interface tracing AC-4: a route follows the shaper that a replacing statement still calls and not one that a later call replaced', (t) => {
+  const original = `var shaper = context.Enhanced ? (IQueryShaper)_enhancedShaper : _legacyShaper;
+            return shaper.Apply(context.Terms, query);`;
+  const first = `IQueryShaper shaper;
+            shaper = _enhancedShaper;
+            `;
+  const both = ['GET api/v1/search', 'GET api/v2/search'];
+  const rows = [
+    { name: 'no replacement', body: 'return shaper.Apply(context.Terms, query);', enhanced: both },
+    {
+      name: 'a tuple that replaces the shaper',
+      body: `string terms;
+            (shaper, terms) = (_legacyShaper, context.Terms);
+            return shaper.Apply(terms, query);`,
+      enhanced: [],
+    },
+    {
+      name: 'a verbatim name in the tuple target',
+      body: `string terms;
+            (@shaper, terms) = (_legacyShaper, context.Terms);
+            return shaper.Apply(terms, query);`,
+      enhanced: [],
+    },
+    {
+      name: 'a call on the old shaper in the tuple value',
+      body: `ChartResult result;
+            (shaper, result) = (_legacyShaper, shaper.Apply(context.Terms, query));
+            return result;`,
+      enhanced: both,
+    },
+    {
+      name: 'the shaper as a dictionary key in the tuple target',
+      body: `var termsByShaper = new System.Collections.Generic.Dictionary<IQueryShaper, string>();
+            (termsByShaper[shaper], context.Enhanced) = (context.Terms, false);
+            return shaper.Apply(termsByShaper[shaper], query);`,
+      enhanced: both,
+    },
+    {
+      name: 'a call inside a lambda that the tuple value holds',
+      body: `System.Func<ChartResult> run;
+            (shaper, run) = (_legacyShaper, () => shaper.Apply(context.Terms, query));
+            return run();`,
+      enhanced: [],
+    },
+    {
+      name: 'a plain write whose value calls the old shaper',
+      body: `shaper = shaper.Apply(context.Terms, query) != null ? _legacyShaper : _legacyShaper;
+            return shaper.Apply(context.Terms, query);`,
+      enhanced: both,
+    },
+  ];
+  for (const { name, body, enhanced } of rows) {
+    const dir = copyFixture(t, 'lighthouse-lookup');
+    const path = join(dir, 'backend', 'src', 'Pipelines', 'RelevancePipeline.cs');
+    const source = readFileSync(path, 'utf8');
+    assert.ok(source.includes(original), 'the corpus pipeline keeps the lines this test replaces');
+    writeFileSync(path, source.replace(original, first + body));
+    for (const verb of ['extract', 'join']) {
+      const result = runCli([verb, '--config', 'lighthouse.config.json'], { cwd: dir });
+      assert.equal(result.status, 0, result.stderr);
+    }
+    const routesOfSymbol = (symbol) => {
+      const result = runCli(['routes-of', symbol, '--symbol', '--config', 'lighthouse.config.json', '--json'], { cwd: dir });
+      return (JSON.parse(result.stdout).routes || []).map((route) => route.key).sort();
+    };
+    assert.deepEqual(routesOfSymbol('EnhancedQueryShaper.Apply'), enhanced, `${name}: routes of the enhanced shaper`);
+    assert.deepEqual(routesOfSymbol('RelevancePipeline.ApplyChartTerms'), both, `${name}: the pipeline keeps both routes`);
+  }
+});
+
 test('Closed interface tracing AC-5: both routes reach the handler, the service, the pipeline and both shapers', (t) => {
   const dir = copyFixture(t, 'lighthouse-lookup');
   for (const verb of ['extract', 'join']) {
