@@ -1109,13 +1109,6 @@ const SHAPER_ORDER = `namespace Lighthouse.Api.Pipelines
             shaper.After();
         }
 
-        public void NestedInitializerMember(string terms)
-        {
-            IShaper shaper = _a;
-            var options = new Options { Inner = { shaper = _b } };
-            shaper.After();
-        }
-
         public void InitializerBeforeFirstAssignment(string terms)
         {
             IShaper shaper;
@@ -1137,6 +1130,64 @@ const SHAPER_ORDER = `namespace Lighthouse.Api.Pipelines
             IShaper shaper = _a;
             shaper.Before();
             Use(shaper = _b, 3);
+            shaper.After();
+        }
+
+        public void ArrayInitializerWrite(string terms)
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            var steps = new IShaper[] { shaper = _b };
+            shaper.After();
+        }
+
+        public void ShorthandArrayWrite(string terms)
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            IShaper[] steps = { shaper = _b };
+            shaper.After();
+        }
+
+        public void ImplicitArrayWrite(string terms)
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            var steps = new[] { shaper = _b };
+            shaper.After();
+        }
+
+        public void ByReferenceDeferred(string terms)
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            Update(ref shaper, () => shaper.Apply(terms));
+            shaper.After();
+        }
+
+        public void ReferenceDeclarationList(string terms)
+        {
+            IShaper shaper = _a;
+            IShaper other = _b;
+            shaper.Before();
+            ref IShaper first = ref shaper, second = ref other;
+            first = _b;
+            shaper.After();
+        }
+
+        public void QueryValue(string terms)
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            (shaper, query) = (_b, from term in terms select shaper.Apply(term));
+            shaper.After();
+        }
+
+        public void PlainQueryValue(string terms)
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            shaper = Wrap(from term in terms select shaper.Apply(term));
             shaper.After();
         }
 
@@ -1187,11 +1238,17 @@ test('Closed interface tracing AC-4: a write takes effect after the value it ass
     site('OutArgument', 'Apply'),
     site('InitializerMember', 'After'),
     site('AnonymousMember', 'After'),
-    site('NestedInitializerMember', 'After'),
     site('InitializerBeforeFirstAssignment', 'After'),
     site('BlockWrite', 'Before'),
     site('ArgumentWrite', 'Before'),
     site('LambdaInArrayWrite', 'Before'),
+    site('ArrayInitializerWrite', 'Before'),
+    site('ShorthandArrayWrite', 'Before'),
+    site('ImplicitArrayWrite', 'Before'),
+    site('ByReferenceDeferred', 'Before'),
+    site('ReferenceDeclarationList', 'Before'),
+    site('QueryValue', 'Before'),
+    site('PlainQueryValue', 'Before'),
   ].sort());
 });
 
