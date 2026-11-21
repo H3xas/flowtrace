@@ -561,7 +561,7 @@
     "demo-shop": {
       "config": "flowtrace.config.json",
       "facts": {
-        "api.json": "sha1:5c1a41c2bb76e1fea8d294fb5195c07752ceb991",
+        "api.json": "sha1:fa5a5487c4e094e23ef9090236de168f2922cc4d",
         "e2e.json": "sha1:ab04bfcc284272abf01432a3aeac6a39e601ccbc",
         "mobile.json": "sha1:ef36c73d98a88c0bd87f28459d289280d97f29e7",
         "shopfront.json": "sha1:b67e30e715f969b42634b677680847f19f2a639f",
@@ -589,7 +589,7 @@
             },
             "graph": {
               "status": 0,
-              "stdout": "sha256:26ab847b73058b69581efbd35adcf801825d6b15ee75bf5e8b0f7188c936a1ab",
+              "stdout": "sha256:53b9ef426d89df5f0fc936fe5808f9b89c1634dab32f0bef0297b223d82c3478",
               "stderr": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
             },
             "mermaid": {
@@ -599,7 +599,7 @@
             },
             "json": {
               "status": 0,
-              "stdout": "sha256:f254ac0aeb087f46008e472a705ef2fd7ef9a09b807a624353af217aa4dd7655",
+              "stdout": "sha256:2b43d4e2e7d45224727145bc94e27e400a68767a184ffab5a70d03a0bcf81b77",
               "stderr": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
             },
             "span": {
@@ -630,7 +630,7 @@
             },
             "graph": {
               "status": 0,
-              "stdout": "sha256:2a7c23f10b4692a17b3fd2225c1471aa96d2aea74e5ebd6ac57ed6c487e259c1",
+              "stdout": "sha256:42bc8fc5a32464185452a1f58e1e945c024fbefd49934720428016f030e819a8",
               "stderr": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
             },
             "mermaid": {
@@ -640,7 +640,7 @@
             },
             "json": {
               "status": 0,
-              "stdout": "sha256:e4514541806fd4df0aad38aa6ceb3666dd972e78ae693bc04eb09035ac2513f9",
+              "stdout": "sha256:4a37131355348c91cb44453cd5541e9fd8b5b76e3a872a5d63654ad8ee42c160",
               "stderr": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
             },
             "span": {
@@ -671,7 +671,7 @@
             },
             "graph": {
               "status": 0,
-              "stdout": "sha256:ccb82d3952e5700bffa27605fcec74fedfeade18082cd441b1ad15f5fad10606",
+              "stdout": "sha256:b321d4e1286994b423664160b0f8be89534f0d075bb6b36d961aa82ce78d435b",
               "stderr": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
             },
             "mermaid": {
@@ -681,7 +681,7 @@
             },
             "json": {
               "status": 0,
-              "stdout": "sha256:90857c5c5c5ec7ccee574625e8dbc787bb7e0c1f14a5d4e319113d159117b027",
+              "stdout": "sha256:5a813b5fe645094b922f82c15139d87f5addbab5341aded126909450ea9914ba",
               "stderr": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
             },
             "span": {
@@ -712,7 +712,7 @@
             },
             "graph": {
               "status": 0,
-              "stdout": "sha256:94e5f3fb978bdd4ff0079dea7b55c911f2aa3b5b54ba49c31033a5d512667e98",
+              "stdout": "sha256:e41f051f14844ae3c0aad1db09981d0bf9f4e019a44951e9cbc803a0d0f03020",
               "stderr": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
             },
             "mermaid": {
@@ -722,7 +722,7 @@
             },
             "json": {
               "status": 0,
-              "stdout": "sha256:fc7d8f24404ab644c0a41d94b9675559ddf9fc33cf239e22ee7707b61af0270e",
+              "stdout": "sha256:c5073412ce724a6502f695e8709836f27b8c816292b88650901ff7934625afd7",
               "stderr": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
             },
             "span": {
@@ -753,7 +753,7 @@
             },
             "graph": {
               "status": 0,
-              "stdout": "sha256:95ef4c24d4ff40ebfaedebee46883e3dbb5969c3b00cd30362f7383ea44adfef",
+              "stdout": "sha256:cb25a53d7f2fdfe98e55268424817922b4da44e5d5dc49626eb120c4172d833a",
               "stderr": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
             },
             "mermaid": {
@@ -763,7 +763,7 @@
             },
             "json": {
               "status": 0,
-              "stdout": "sha256:475a1c5c3becd2504c6c8112a007847ad718eac03d5c214cf8228221724fc8d1",
+              "stdout": "sha256:7513c8fe4b15ea7cc60f21c28a62d3be1d4314c774ffca5ae2e8e9500d1b0849",
               "stderr": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
             },
             "span": {
@@ -794,7 +794,7 @@
             },
             "graph": {
               "status": 0,
-              "stdout": "sha256:6726380670e359f7818eb52037772bdebb5634ec4c52425edf1117d51be5990a",
+              "stdout": "sha256:08b142e3f1c99d50e67c92f80cfb19ff61805a5c3bc04c4aa6c99e8a1c1af9da",
               "stderr": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
             },
             "mermaid": {
@@ -804,7 +804,7 @@
             },
             "json": {
               "status": 0,
-              "stdout": "sha256:8ef565b05fe243a196e829062a64a8571b2e7fd006b31632f60cf854c53d234b",
+              "stdout": "sha256:6afc54eb72182ea8f269ade646da4331c0c445a575351926db201a2480ac8523",
               "stderr": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
             },
             "span": {
@@ -835,7 +835,7 @@
             },
             "graph": {
               "status": 0,
-              "stdout": "sha256:a83e993a03930aec26e77f82525945ca7f94beb26d139a252e136017f761842b",
+              "stdout": "sha256:aae1789ec065a9d41cf982d6ff656bd608adb519e978fbe0243c91b4d4c960a1",
               "stderr": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
             },
             "mermaid": {
@@ -845,7 +845,7 @@
             },
             "json": {
               "status": 0,
-              "stdout": "sha256:3dd6ca76e42451ac81149a040d10c7f39715b94191fea94b6316b2b724d8b7ff",
+              "stdout": "sha256:1e42e550542c84229fd31bfa8ffe0b8b05294229f69c57e21569b87897d06f5f",
               "stderr": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
             },
             "span": {
@@ -876,7 +876,7 @@
             },
             "graph": {
               "status": 0,
-              "stdout": "sha256:c9eb12d120b7efb0030b28473764ef629fc7c4728a1096d61d3f3a8dc7e86a01",
+              "stdout": "sha256:a7285ad0b00a0ef7587615c203b2912be5bc6217f5c7429252543a875c94e389",
               "stderr": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
             },
             "mermaid": {
@@ -886,7 +886,7 @@
             },
             "json": {
               "status": 0,
-              "stdout": "sha256:b08416b3b86e9afd8d1be28b4248c4ebdf5a6052c654e3a4eab1649416958c0e",
+              "stdout": "sha256:f0244750d177a3287577886c383762574c60acbb8ea3d948e2b723bb72938e38",
               "stderr": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
             }
           }

@@ -156,7 +156,7 @@
   "demo-shop/flowtrace.config.json": {
     "api.json": {
       "kind": "backend",
-      "sha1": "d4320ac165528d0b1cae28e62e5c588c04163948"
+      "sha1": "6047afaca007785f43758450b06813c5478b28c3"
     },
     "e2e.json": {
       "kind": "playwright",
