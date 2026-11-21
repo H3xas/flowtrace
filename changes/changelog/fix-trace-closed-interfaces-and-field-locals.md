@@ -12,7 +12,7 @@
   no value. The call can use `.`, `?.` or `!.`, with or without a type-argument list. A later
   write to the local, the end of its block and the end of its method end the link. An increment
   or a decrement is a write. A deconstruction target that is the local itself, such as
-  `(shaper, terms) = ...` or `(@shaper, terms) = ...`, is a write. So is a reference alias made
+  `(shaper, terms) = ...`, `(@shaper, terms) = ...` or `(shaper!, terms) = ...`, is a write. So is a reference alias made
   with `ref`, also inside a conditional. A write takes effect after the value it assigns. A call
   in that value, as in `(shaper, result) = (other, shaper.Apply(terms))`, still gives its fact.
   A lambda or an anonymous method in the value is the exception, because it runs after the

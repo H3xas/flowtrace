@@ -1037,6 +1037,30 @@ const SHAPER_ORDER = `namespace Lighthouse.Api.Pipelines
             shaper.After();
         }
 
+        public void NullForgivingTarget(string terms)
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            (shaper!, terms) = (_b, terms);
+            shaper.After();
+        }
+
+        public void ParenthesisedNullForgivingTarget(string terms, bool flag)
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            ((shaper!), flag) = (_b, true);
+            shaper.After();
+        }
+
+        public void NullForgivingMemberTarget(Holder holder)
+        {
+            IShaper shaper = _a;
+            int count;
+            (shaper!.Name, count) = ("x", 1);
+            shaper.After();
+        }
+
         public void WriteInsideIndex(string terms)
         {
             var cache = new Dictionary<IShaper, string>();
@@ -1152,6 +1176,9 @@ test('Closed interface tracing AC-4: a write takes effect after the value it ass
     site('MemberTarget', 'After'),
     site('VerbatimTarget', 'Before'),
     site('NestedVerbatimTarget', 'Before'),
+    site('NullForgivingTarget', 'Before'),
+    site('ParenthesisedNullForgivingTarget', 'Before'),
+    site('NullForgivingMemberTarget', 'After'),
     site('WriteInsideIndex', 'Before'),
     site('CallInsideIndexOfValue', 'Apply'),
     site('ByReferenceArgument', 'Before'),
