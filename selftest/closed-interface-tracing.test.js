@@ -776,6 +776,102 @@ test('Closed interface tracing AC-4: a deconstruction or a reference alias that 
   ].sort());
 });
 
+const SHAPER_STEPS = `namespace Lighthouse.Api.Pipelines
+{
+    public class Stepper
+    {
+        private readonly ShaperA _a;
+        private readonly ShaperB _b;
+
+        public Stepper(ShaperA a, ShaperB b)
+        {
+            _a = a;
+            _b = b;
+        }
+
+        public void VerbatimWrite()
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            @shaper = _b;
+            shaper.After();
+        }
+
+        public void PostIncrement()
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            shaper++;
+            shaper.After();
+        }
+
+        public void PreIncrement()
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            ++shaper;
+            shaper.After();
+        }
+
+        public void PostDecrement()
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            shaper--;
+            shaper.After();
+        }
+
+        public void ConditionalAlias(bool flag)
+        {
+            IShaper shaper = _a;
+            IShaper other = _b;
+            shaper.Before();
+            ref var alias = ref (flag ? ref shaper : ref other);
+            alias = _b;
+            shaper.After();
+        }
+
+        public void MemberStepsOnly()
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            shaper.Count++;
+            --shaper.Count;
+            shaper.After();
+        }
+
+        public void ArithmeticOnly()
+        {
+            IShaper shaper = _a;
+            int total = 1;
+            shaper.Before();
+            total = total + +1;
+            total = total - -1;
+            shaper.After();
+        }
+    }
+}
+`;
+
+test('Closed interface tracing AC-4: an increment, a verbatim name or a conditional reference alias that writes the local ends its link to the field', (t) => {
+  const dir = repo(t, { 'Pipelines/Stepper.cs': SHAPER_STEPS });
+  const facts = extractRepoFacts(dir, 'api');
+  const method = (name) => lineOf(SHAPER_STEPS, `public void ${name}(`);
+  const within = (name, needle) => lineOf(SHAPER_STEPS, needle, method(name));
+  const kept = (name, call) => `${name}: _a.${call} @${within(name, `shaper.${call}()`)}`;
+  assert.deepEqual(callSites(facts, 'Stepper'), [
+    kept('VerbatimWrite', 'Before'),
+    kept('PostIncrement', 'Before'),
+    kept('PreIncrement', 'Before'),
+    kept('PostDecrement', 'Before'),
+    kept('ConditionalAlias', 'Before'),
+    kept('MemberStepsOnly', 'Before'),
+    kept('MemberStepsOnly', 'After'),
+    kept('ArithmeticOnly', 'Before'),
+    kept('ArithmeticOnly', 'After'),
+  ].sort());
+});
+
 test('Closed interface tracing AC-4: a route does not reach a shaper that a deconstruction replaced', (t) => {
   const original = `var shaper = context.Enhanced ? (IQueryShaper)_enhancedShaper : _legacyShaper;
             return shaper.Apply(context.Terms, query);`;
