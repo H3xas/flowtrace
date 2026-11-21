@@ -2,14 +2,15 @@
 
 - A constructor dependency whose type is a closed generic interface, such as
   `IRequestHandler<ChartQuery, ChartResult>`, no longer stops the walk at "unresolved-target".
-  `extract` now keeps the closed type in `di_binding` for the two-type `AddScoped`,
-  `AddTransient`, `AddSingleton` and `Register` forms, and adds an `iface_impl` fact with the
-  closed key for each class that declares the interface. A closed type matches by its type
-  arguments in order, so spacing does not matter. A bare interface name is no evidence of a closed
-  match.
+  `extract` keeps the closed type in `di_binding` for the two-type `AddScoped`, `AddTransient`,
+  `AddSingleton` and `Register` forms. It also adds an `iface_impl` fact with the closed key for
+  each class that declares the interface. A closed type matches by its type arguments in order,
+  so spacing does not matter. A bare interface name is no evidence of a closed match.
 - A call on a local variable that a field supplies, directly, through a cast or through a
   conditional with a field on each arm, now gives one `method_call` fact for each field. A later
   write to the local, the end of its block and the end of its method end the link.
+- Run `extract` and then `join` again with this version. A fact set that an older version wrote
+  has no closed key, so those receivers stay unresolved until it is regenerated.
 
 ### The walk
 
@@ -18,6 +19,3 @@
   walk keeps the first sixteen classes by name and reports the rest as a `fan-out-cap` stop, and
   each such edge counts as inferred evidence. A closed interface with no registration and no
   declaring class stays unresolved.
-
-Run `extract` and then `join` again with this version: a fact set that an older version wrote has
-no closed key, so those receivers stay unresolved until it is regenerated.

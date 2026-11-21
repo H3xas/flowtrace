@@ -253,6 +253,14 @@ test('Closed interface tracing AC-2: two declaring classes are two inferred targ
     assert.deepEqual(routesOf(dir, `${name}.HandleAsync`), [], name);
     assert.ok(!walked.nodes.some((node) => node.ref === name), `${name} has no edge from this call`);
   }
+
+  const qualified = build(t, {
+    'Models.cs': MODELS,
+    'Controllers/ChartsController.cs': controller('Ports.IRequestHandler<ChartQuery, ChartResult>'),
+    'Handlers/Port.cs': handler('PortHandler', 'Ports.IRequestHandler<ChartQuery,  ChartResult>'),
+    'Handlers/Plain.cs': handler('PlainHandler'),
+  });
+  assert.deepEqual(refsVia(traceOf(qualified), 'interface_fanout'), ['PortHandler'], 'a namespace qualifier is part of the type');
 });
 
 function wideRepo(t, count) {
