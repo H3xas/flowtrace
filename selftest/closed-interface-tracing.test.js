@@ -1054,6 +1054,76 @@ const SHAPER_ORDER = `namespace Lighthouse.Api.Pipelines
             (cache[terms], shaper) = (shaper.Apply(terms), _b);
             shaper.After();
         }
+
+        public void ByReferenceArgument(string terms)
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            Update(ref shaper, shaper.Apply(terms));
+            shaper.After();
+        }
+
+        public void OutArgument(string terms)
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            Update(out shaper, shaper.Apply(terms));
+            shaper.After();
+        }
+
+        public void InitializerMember(string terms)
+        {
+            IShaper shaper = _a;
+            var options = new Options { shaper = _b, Name = terms };
+            shaper.After();
+        }
+
+        public void AnonymousMember(string terms)
+        {
+            IShaper shaper = _a;
+            var pair = new { shaper = _b };
+            shaper.After();
+        }
+
+        public void NestedInitializerMember(string terms)
+        {
+            IShaper shaper = _a;
+            var options = new Options { Inner = { shaper = _b } };
+            shaper.After();
+        }
+
+        public void InitializerBeforeFirstAssignment(string terms)
+        {
+            IShaper shaper;
+            var options = new Options { shaper = _b };
+            shaper = _a;
+            shaper.After();
+        }
+
+        public void BlockWrite(bool flag)
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            if (flag) { shaper = _b; }
+            shaper.After();
+        }
+
+        public void ArgumentWrite(string terms)
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            Use(shaper = _b, 3);
+            shaper.After();
+        }
+
+        public void LambdaInArrayWrite(string terms)
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            var steps = new Action[] { () => shaper = _b };
+            steps[0]();
+            shaper.After();
+        }
     }
 }
 `;
@@ -1084,6 +1154,17 @@ test('Closed interface tracing AC-4: a write takes effect after the value it ass
     site('NestedVerbatimTarget', 'Before'),
     site('WriteInsideIndex', 'Before'),
     site('CallInsideIndexOfValue', 'Apply'),
+    site('ByReferenceArgument', 'Before'),
+    site('ByReferenceArgument', 'Apply'),
+    site('OutArgument', 'Before'),
+    site('OutArgument', 'Apply'),
+    site('InitializerMember', 'After'),
+    site('AnonymousMember', 'After'),
+    site('NestedInitializerMember', 'After'),
+    site('InitializerBeforeFirstAssignment', 'After'),
+    site('BlockWrite', 'Before'),
+    site('ArgumentWrite', 'Before'),
+    site('LambdaInArrayWrite', 'Before'),
   ].sort());
 });
 

@@ -16,8 +16,10 @@
   with `ref`, also inside a conditional. A write takes effect after the value it assigns. A call
   in that value, as in `(shaper, result) = (other, shaper.Apply(terms))`, still gives its fact.
   A lambda or an anonymous method in the value is the exception, because it runs after the
-  write. A name that a target only reads, such as the index in `(cache[shaper], count) = ...`,
-  is no write.
+  write. A reference argument, as in `Update(ref shaper, shaper.Apply(terms))`, writes after the
+  last argument is evaluated. A name that a target only reads, such as the index in
+  `(cache[shaper], count) = ...`, is no write. A member of an object initializer that has the
+  name, as in `new Options { shaper = value }`, is no write either.
 - Run `extract` and then `join` again with this version. A fact set that an older version wrote
   has no closed key, so those receivers stay unresolved until it is regenerated.
 
