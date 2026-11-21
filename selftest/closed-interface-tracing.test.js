@@ -597,6 +597,228 @@ test('Closed interface tracing AC-4: a route reaches both shapers through condit
   }
 });
 
+const SHAPER_TUPLES = `namespace Lighthouse.Api.Pipelines
+{
+    public class Router
+    {
+        private readonly ShaperA _a;
+        private readonly ShaperB _b;
+
+        public Router(ShaperA a, ShaperB b)
+        {
+            _a = a;
+            _b = b;
+        }
+
+        public void AfterValue(string terms)
+        {
+            IShaper shaper = _a;
+            shaper.Before();
+            (shaper, terms) = (_b, terms);
+            shaper.After();
+        }
+
+        public void AfterFirstAssignment(string terms)
+        {
+            IShaper shaper;
+            shaper = _a;
+            shaper.Before();
+            (shaper, terms) = (_b, terms);
+            shaper.After();
+        }
+
+        public void LastElement(string terms)
+        {
+            IShaper shaper = _a;
+            (terms, shaper) = (terms, _b);
+            shaper.After();
+        }
+
+        public void NestedTuple(string terms, bool flag)
+        {
+            IShaper shaper = _a;
+            ((shaper, terms), flag) = ((_b, terms), true);
+            shaper.After();
+        }
+
+        public void MixedDeclaration(string terms)
+        {
+            IShaper shaper = _a;
+            (shaper, var other) = (_b, terms);
+            shaper.After();
+        }
+
+        public void Discard(string terms)
+        {
+            IShaper shaper = _a;
+            (shaper, _) = (_b, terms);
+            shaper.After();
+        }
+
+        public void LineBreak(string terms)
+        {
+            IShaper shaper = _a;
+            (shaper, terms)
+                = (_b, terms);
+            shaper.After();
+        }
+
+        public void CallValue()
+        {
+            IShaper shaper = _a;
+            (shaper, var terms) = Pick();
+            shaper.After();
+        }
+
+        public void Parenthesised()
+        {
+            IShaper shaper = _a;
+            (shaper) = _b;
+            shaper.After();
+        }
+
+        public void BracelessIf(bool flag, string terms)
+        {
+            IShaper shaper = _a;
+            shaper.Early();
+            if (flag) (shaper, terms) = (_b, terms);
+            shaper.Late();
+        }
+
+        public void BracelessElse(bool flag, string terms)
+        {
+            IShaper shaper = _a;
+            shaper.Early();
+            if (flag) return; else (shaper, terms) = (_b, terms);
+            shaper.Late();
+        }
+
+        public void NestedBlock(bool flag, string terms)
+        {
+            IShaper shaper = _a;
+            shaper.Early();
+            if (flag)
+            {
+                (shaper, terms) = (_b, terms);
+            }
+            shaper.Late();
+        }
+
+        public void LoopBody(string terms)
+        {
+            IShaper shaper = _a;
+            for (var at = 0; at < 3; at += 1)
+            {
+                shaper.Spin();
+                (shaper, terms) = (_b, terms);
+            }
+        }
+
+        public void FirstWriteIsTuple(string terms)
+        {
+            IShaper shaper;
+            (shaper, terms) = (_a, terms);
+            shaper.First();
+            shaper = _b;
+            shaper.Second();
+        }
+
+        public void ReferenceAlias()
+        {
+            IShaper shaper = _a;
+            ref IShaper alias = ref shaper;
+            alias = _b;
+            shaper.After();
+        }
+
+        public void ReferenceAliasVar()
+        {
+            IShaper shaper = _a;
+            ref var alias = ref shaper;
+            shaper.After();
+        }
+
+        public void ReadsOnly(string terms)
+        {
+            IShaper shaper = _a;
+            (terms, var count) = (terms, 1);
+            var pair = (shaper, terms);
+            if ((terms, count) == (terms, 1))
+            {
+                count += 1;
+            }
+            shaper.Kept();
+        }
+
+        public void OtherNamesOnly(string terms)
+        {
+            IShaper shaper = _a;
+            (IShaper other, string text) = (_b, terms);
+            shaper.Kept();
+        }
+    }
+}
+`;
+
+test('Closed interface tracing AC-4: a deconstruction or a reference alias that writes the local ends its link to the field', (t) => {
+  const dir = repo(t, { 'Pipelines/Router.cs': SHAPER_TUPLES });
+  const facts = extractRepoFacts(dir, 'api');
+  const method = (name) => lineOf(SHAPER_TUPLES, `public void ${name}(`);
+  const within = (name, needle) => lineOf(SHAPER_TUPLES, needle, method(name));
+  assert.deepEqual(callSites(facts, 'Router'), [
+    `AfterFirstAssignment: _a.Before @${within('AfterFirstAssignment', 'shaper.Before()')}`,
+    `AfterValue: _a.Before @${within('AfterValue', 'shaper.Before()')}`,
+    `BracelessElse: _a.Early @${within('BracelessElse', 'shaper.Early()')}`,
+    `BracelessIf: _a.Early @${within('BracelessIf', 'shaper.Early()')}`,
+    `NestedBlock: _a.Early @${within('NestedBlock', 'shaper.Early()')}`,
+    `OtherNamesOnly: _a.Kept @${within('OtherNamesOnly', 'shaper.Kept()')}`,
+    `ReadsOnly: _a.Kept @${within('ReadsOnly', 'shaper.Kept()')}`,
+  ].sort());
+});
+
+test('Closed interface tracing AC-4: a route does not reach a shaper that a deconstruction replaced', (t) => {
+  const original = `var shaper = context.Enhanced ? (IQueryShaper)_enhancedShaper : _legacyShaper;
+            return shaper.Apply(context.Terms, query);`;
+  const variants = {
+    'a first assignment, then a deconstruction': `IQueryShaper shaper;
+            shaper = _enhancedShaper;
+            string terms;
+            (shaper, terms) = (_legacyShaper, context.Terms);
+            return shaper.Apply(terms, query);`,
+    'a declaration with a value, then a deconstruction': `IQueryShaper shaper = _enhancedShaper;
+            string terms = context.Terms;
+            (shaper, terms) = (_legacyShaper, terms);
+            return shaper.Apply(terms, query);`,
+    'a parenthesised target': `IQueryShaper shaper = _enhancedShaper;
+            (shaper) = _legacyShaper;
+            return shaper.Apply(context.Terms, query);`,
+  };
+  const both = ['GET api/v1/search', 'GET api/v2/search'];
+  for (const [name, replacement] of Object.entries(variants)) {
+    const dir = copyFixture(t, 'lighthouse-lookup');
+    const path = join(dir, 'backend', 'src', 'Pipelines', 'RelevancePipeline.cs');
+    const source = readFileSync(path, 'utf8');
+    assert.ok(source.includes(original), 'the corpus pipeline keeps the lines this test replaces');
+    writeFileSync(path, source.replace(original, replacement));
+    for (const verb of ['extract', 'join']) {
+      const result = runCli([verb, '--config', 'lighthouse.config.json'], { cwd: dir });
+      assert.equal(result.status, 0, result.stderr);
+    }
+    const facts = JSON.parse(readFileSync(join(dir, 'out', 'facts', 'api.json'), 'utf8')).facts;
+    assert.deepEqual(
+      facts.filter((fact) => fact.type === 'method_call' && fact.class === 'RelevancePipeline' && fact.field === '_enhancedShaper'),
+      [],
+      `${name}: no call fact keeps the replaced field`,
+    );
+    const routesOfSymbol = (symbol) => {
+      const result = runCli(['routes-of', symbol, '--symbol', '--config', 'lighthouse.config.json', '--json'], { cwd: dir });
+      return (JSON.parse(result.stdout).routes || []).map((route) => route.key).sort();
+    };
+    assert.deepEqual(routesOfSymbol('EnhancedQueryShaper.Apply'), [], `${name}: the replaced shaper has no route`);
+    assert.deepEqual(routesOfSymbol('RelevancePipeline.ApplyChartTerms'), both, `${name}: the pipeline keeps both routes`);
+  }
+});
+
 test('Closed interface tracing AC-5: both routes reach the handler, the service, the pipeline and both shapers', (t) => {
   const dir = copyFixture(t, 'lighthouse-lookup');
   for (const verb of ['extract', 'join']) {

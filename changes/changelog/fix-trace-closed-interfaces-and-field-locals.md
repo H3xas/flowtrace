@@ -10,7 +10,9 @@
   conditional with a field on each arm, now gives one `method_call` fact for each field. The
   field can reach the local in its declaration or in the first assignment after a declaration with
   no value. The call can use `.`, `?.` or `!.`, with or without a type-argument list. A later
-  write to the local, the end of its block and the end of its method end the link.
+  write to the local, the end of its block and the end of its method end the link. A write
+  includes a deconstruction that names the local, such as `(shaper, terms) = ...`, and a
+  reference alias made with `ref`.
 - Run `extract` and then `join` again with this version. A fact set that an older version wrote
   has no closed key, so those receivers stay unresolved until it is regenerated.
 
