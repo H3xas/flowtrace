@@ -16,7 +16,7 @@ import { copyFixture, extractRepoFacts, runCli, writeRepo } from './helpers.js';
 const CONFIG = 'evidence.config.json';
 const API = { repos: [{ id: 'api', kind: 'backend', root: 'backend', role: ['api'] }] };
 const CLOSED = 'IRequestHandler<ChartQuery, ChartResult>';
-const ROUTE = 'GET lookup/v1/charts';
+const ROUTE = 'GET api/v1/search';
 
 const MODELS = `namespace Lighthouse.Api.Models
 {
@@ -26,7 +26,7 @@ const MODELS = `namespace Lighthouse.Api.Models
 }
 `;
 
-function controller(type, { route = 'lookup/v1/charts', name = 'ChartsController', call = 'HandleAsync' } = {}) {
+function controller(type, { route = 'api/v1/search', name = 'ChartsController', call = 'HandleAsync' } = {}) {
   return `using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 
@@ -274,7 +274,8 @@ function wideRepo(t, count) {
 
 function repeatDeclaration(dir, className) {
   const facts = readFacts(dir);
-  const original = facts.find((fact) => fact.type === 'iface_impl' && fact.class === className);
+  const original = facts.find((fact) => fact.type === 'iface_impl' && fact.class === className && fact.iface === CLOSED);
+  assert.ok(original, `${className} states the closed interface`);
   writeFacts(dir, [...facts, { ...original, file: `src/Handlers/Again${className}.cs`, line: 3 }, { ...original, line: 90 }]);
 }
 
@@ -442,13 +443,167 @@ test('Closed interface tracing AC-4: a call through a local reaches the fields t
   assert.deepEqual(callSites(extractRepoFacts(crlf, 'api'), 'Router'), callSites(facts, 'Router'), 'line endings change no fact');
 });
 
+const SHAPER_FORMS = `namespace Lighthouse.Api.Pipelines
+{
+    public class Router
+    {
+        private readonly ShaperA _a;
+        private readonly ShaperB _b;
+
+        public Router(ShaperA a, ShaperB b)
+        {
+            _a = a;
+            _b = b;
+        }
+
+        public void ConditionalAccess(bool flag)
+        {
+            var shaper = flag ? (IShaper)_a : _b;
+            shaper?.Run();
+        }
+
+        public void NullForgiving()
+        {
+            var shaper = _a;
+            shaper!.Run();
+        }
+
+        public void LineBreak()
+        {
+            var shaper = _a;
+            shaper
+                ?.Run();
+        }
+
+        public void GenericCall()
+        {
+            var shaper = _a;
+            shaper.Run<List<string>>();
+            shaper?.Map<Dictionary<string, List<int[]>>, int?>();
+        }
+
+        public void DeclaredFirst(bool flag)
+        {
+            IShaper shaper;
+            shaper = flag ? (IShaper)_a : _b;
+            shaper.Run();
+        }
+
+        public void DeclaredFirstCast()
+        {
+            IShaper shaper;
+            shaper = (IShaper)_a;
+            shaper?.Run();
+        }
+
+        public void DeclaredThenRewritten()
+        {
+            IShaper shaper;
+            shaper = _a;
+            shaper.Before();
+            shaper = _b;
+            shaper.After();
+        }
+
+        public void DeclaredThenBranches(bool flag)
+        {
+            IShaper shaper;
+            if (flag)
+            {
+                shaper = _a;
+            }
+            else
+            {
+                shaper = _b;
+            }
+            shaper.Run();
+        }
+
+        public void DeclaredThenUnknown()
+        {
+            IShaper shaper;
+            shaper = Create();
+            shaper.Run();
+        }
+
+        public void DeclaredThenCompound()
+        {
+            IShaper shaper;
+            shaper ??= _a;
+            shaper.Run();
+        }
+
+        public void DeclaredThenByReference()
+        {
+            IShaper shaper;
+            Fill(out shaper);
+            shaper.Run();
+        }
+
+        public void DeclaredNever()
+        {
+            IShaper shaper;
+            shaper.Run();
+        }
+    }
+}
+`;
+
+test('Closed interface tracing AC-4: conditional access, a generic call and a first assignment keep the fields', (t) => {
+  const dir = repo(t, { 'Pipelines/Router.cs': SHAPER_FORMS });
+  const facts = extractRepoFacts(dir, 'api');
+  const method = (name) => lineOf(SHAPER_FORMS, `public void ${name}(`);
+  const within = (name, needle) => lineOf(SHAPER_FORMS, needle, method(name));
+  assert.deepEqual(callSites(facts, 'Router'), [
+    `ConditionalAccess: _a.Run @${within('ConditionalAccess', 'shaper?.Run()')}`,
+    `ConditionalAccess: _b.Run @${within('ConditionalAccess', 'shaper?.Run()')}`,
+    `DeclaredFirst: _a.Run @${within('DeclaredFirst', 'shaper.Run()')}`,
+    `DeclaredFirst: _b.Run @${within('DeclaredFirst', 'shaper.Run()')}`,
+    `DeclaredFirstCast: _a.Run @${within('DeclaredFirstCast', 'shaper?.Run()')}`,
+    `DeclaredThenRewritten: _a.Before @${within('DeclaredThenRewritten', 'shaper.Before()')}`,
+    `GenericCall: _a.Map @${within('GenericCall', 'shaper?.Map<')}`,
+    `GenericCall: _a.Run @${within('GenericCall', 'shaper.Run<')}`,
+    `LineBreak: _a.Run @${within('LineBreak', '?.Run()') - 1}`,
+    `NullForgiving: _a.Run @${within('NullForgiving', 'shaper!.Run()')}`,
+  ].sort());
+});
+
+test('Closed interface tracing AC-4: a route reaches both shapers through conditional access and a first assignment', (t) => {
+  const both = ['GET api/v1/search', 'GET api/v2/search'];
+  const declaration = 'var shaper = context.Enhanced ? (IQueryShaper)_enhancedShaper : _legacyShaper;';
+  const call = 'return shaper.Apply(context.Terms, query);';
+  const split = `IQueryShaper shaper;
+            shaper = context.Enhanced ? (IQueryShaper)_enhancedShaper : _legacyShaper;`;
+  const variants = {
+    'conditional access': [declaration, call.replace('shaper.', 'shaper?.')],
+    'null-forgiving access': [declaration, call.replace('shaper.', 'shaper!.')],
+    'a first assignment': [split, call],
+    'a first assignment and conditional access': [split, call.replace('shaper.', 'shaper?.')],
+  };
+  for (const [name, [initial, invoked]] of Object.entries(variants)) {
+    const dir = copyFixture(t, 'lighthouse-lookup');
+    const path = join(dir, 'backend', 'src', 'Pipelines', 'RelevancePipeline.cs');
+    const source = readFileSync(path, 'utf8');
+    assert.ok(source.includes(`${declaration}\n            ${call}`), 'the corpus pipeline keeps the lines this test replaces');
+    writeFileSync(path, source.replace(`${declaration}\n            ${call}`, `${initial}\n            ${invoked}`));
+    for (const verb of ['extract', 'join']) {
+      const result = runCli([verb, '--config', 'lighthouse.config.json'], { cwd: dir });
+      assert.equal(result.status, 0, result.stderr);
+    }
+    for (const symbol of ['EnhancedQueryShaper.Apply', 'LegacyQueryShaper.Apply', 'RelevancePipeline.ApplyChartTerms']) {
+      const result = runCli(['routes-of', symbol, '--symbol', '--config', 'lighthouse.config.json', '--json'], { cwd: dir });
+      assert.deepEqual((JSON.parse(result.stdout).routes || []).map((route) => route.key).sort(), both, `${name}: ${symbol}`);
+    }
+  }
+});
+
 test('Closed interface tracing AC-5: both routes reach the handler, the service, the pipeline and both shapers', (t) => {
   const dir = copyFixture(t, 'lighthouse-lookup');
   for (const verb of ['extract', 'join']) {
     const result = runCli([verb, '--config', 'lighthouse.config.json'], { cwd: dir });
     assert.equal(result.status, 0, result.stderr);
   }
-  const both = ['GET lookup/v1/charts', 'GET lookup/v2/charts'];
+  const both = ['GET api/v1/search', 'GET api/v2/search'];
   const symbols = [
     'ChartHandler.HandleAsync',
     'ChartService.Search',
@@ -579,4 +734,52 @@ test('Closed interface tracing AC-6: no match, a guess or an old fact adds no ta
   assert.deepEqual(refsVia(sent, 'di'), ['ChartHandler']);
   assert.deepEqual(refsVia(sent, 'interface_fanout'), []);
   assert.deepEqual(routesOf(mediated, 'ChartHandler.HandleAsync'), [ROUTE]);
+});
+
+function frontierReasons(body) {
+  return body.status.frontier.map((entry) => entry.reason).sort();
+}
+
+test('Closed interface tracing AC-6: a qualified closed interface with no match is unresolved, as its plain spelling is', (t) => {
+  const QUALIFIED = 'Lighthouse.Api.Handlers.IRequestHandler<ChartQuery, object>';
+  const PLAIN = 'IRequestHandler<ChartQuery, object>';
+  const files = (type) => ({
+    'Models.cs': MODELS,
+    'Controllers/ChartsController.cs': controller(type),
+    'Handlers/Chart.cs': handler('ChartHandler'),
+    'Handlers/Buoy.cs': handler('BuoyHandler', 'IRequestHandler<BuoyQuery, object>'),
+  });
+  const plain = traceOf(build(t, files(PLAIN)));
+  const qualified = traceOf(build(t, files(QUALIFIED)));
+  assert.deepEqual(unresolvedRefs(plain), [PLAIN]);
+  assert.deepEqual(unresolvedRefs(qualified), [QUALIFIED]);
+  for (const [body, type] of [[plain, PLAIN], [qualified, QUALIFIED]]) {
+    assert.ok(body.status.frontier.some((entry) => entry.reason === 'unresolved-target' && entry.target === type), type);
+    assert.ok(!body.status.frontier.some((entry) => entry.reason === 'provider-unavailable'), `${type} reports no method target`);
+    assert.ok(!body.nodes.some((node) => node.kind === 'method' && node.ref === `${type}.HandleAsync`), `${type} makes no method node`);
+    assert.deepEqual(refsVia(body, 'interface_fanout'), []);
+  }
+  assert.deepEqual(frontierReasons(qualified), frontierReasons(plain), 'the qualifier changes no stop');
+
+  const none = build(t, { 'Models.cs': MODELS, 'Controllers/ChartsController.cs': controller(QUALIFIED) });
+  assert.deepEqual(unresolvedRefs(traceOf(none)), [QUALIFIED], 'no declaration at all');
+
+  const exact = build(t, {
+    ...files(QUALIFIED),
+    'Handlers/Object.cs': handler('ObjectHandler', 'Lighthouse.Api.Handlers.IRequestHandler<ChartQuery, object>'),
+  });
+  const matched = traceOf(exact);
+  assert.deepEqual(refsVia(matched, 'interface_fanout'), ['ObjectHandler'], 'an exact qualified declaration still matches');
+  assert.deepEqual(unresolvedRefs(matched), []);
+
+  for (const [name, type] of [['plain', 'Repository<ChartQuery>'], ['qualified', 'Lighthouse.Data.Repository<ChartQuery>']]) {
+    const dir = build(t, {
+      'Models.cs': MODELS,
+      'Controllers/ChartsController.cs': controller(type),
+      'Data/Repository.cs': 'namespace Lighthouse.Data { public class Repository<T> { public T HandleAsync(T query) { return query; } } }\n',
+    });
+    const walked = traceOf(dir);
+    assert.deepEqual(unresolvedRefs(walked), [], `${name} generic class is no unresolved interface`);
+    assert.ok(!walked.status.frontier.some((entry) => entry.reason === 'unresolved-target'), `${name} generic class keeps its path`);
+  }
 });

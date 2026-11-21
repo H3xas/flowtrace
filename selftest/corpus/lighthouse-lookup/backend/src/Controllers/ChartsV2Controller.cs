@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Lighthouse.Api.Controllers
 {
     [ApiController]
-    [Route("lookup/v2/charts")]
+    [Route("api/v2/search")]
     public class ChartsV2Controller : ControllerBase
     {
         private readonly IRequestHandler<ChartQuery,ChartResult> _handler;
