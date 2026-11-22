@@ -11,12 +11,14 @@
   method must use the local in no other way. The local has one declaration with that value. Every
   other occurrence of its name is the receiver of a call written `name.`, `name?.` or `name!.`,
   with or without a type-argument list and with or without `@`. Each such call comes after the
-  declaration, inside its block, and outside the condition of a control statement. Any other
-  occurrence gives no fact for the local anywhere in the method, including the calls before it.
-  Such an occurrence is an assignment, a first assignment after a declaration with no value, an
-  argument, a reference or `out` use, a null check, a deconstruction, a second declaration, a
-  lambda parameter, a member of the same name, or a name in an interpolated string. A source
-  field named without `this.` gives no fact if a parameter or a local of the method can hide it.
+  declaration, inside its block, outside the condition of a control statement and outside every
+  conditional arm, so a call in an `if` branch, a `switch` case, `?:`, `&&`, `||`, `??` or `?.`
+  gives no fact. Any other occurrence gives no fact for the local anywhere in the method,
+  including the calls before it. Such an occurrence is an assignment, a first assignment after a
+  declaration with no value, an argument, a reference or `out` use, a null check, a
+  deconstruction, a second declaration, a lambda parameter, a member of the same name, or a name
+  in an interpolated string. A source field named without `this.` gives no fact if a parameter or
+  a local of the method can hide it.
 - Run `extract` and then `join` again with this version. A fact set that an older version wrote
   has no closed key, so those receivers stay unresolved until it is regenerated.
 
