@@ -8,20 +8,15 @@
   so spacing does not matter. A bare interface name is no evidence of a closed match.
 - A call on a local variable that a field supplies, directly, through a cast or through a
   conditional with a field on each arm, now gives one `method_call` fact for each field. The
-  field can reach the local in its declaration or in the first assignment after a declaration with
-  no value. The call can use `.`, `?.` or `!.`, with or without a type-argument list. A later
-  write to the local, the end of its block and the end of its method end the link. An increment
-  or a decrement is a write. A deconstruction target that is the local itself, such as
-  `(shaper, terms) = ...`, `(@shaper, terms) = ...` or `(shaper!, terms) = ...`, is a write.
-  So is a reference alias made with `ref`, also inside a conditional. A write takes effect
-  after the value it assigns. A call in that value, as in
-  `(shaper, result) = (other, shaper.Apply(terms))`, still gives its fact. A lambda, an
-  anonymous method or a query in the value is the exception, because it runs after the write.
-  A reference argument, as in `Update(ref shaper, shaper.Apply(terms))`, writes after the
-  last argument is evaluated. A name that a target only reads, such as the index in
-  `(cache[shaper], count) = ...`, is no write. A member of an object initializer that has the
-  name, as in `new Options { shaper = value }`, is no write either. An element of an array
-  initializer, as in `new[] { shaper = value }`, is a write.
+  method must use the local in no other way. The local has one declaration with that value. Every
+  other occurrence of its name is the receiver of a call written `name.`, `name?.` or `name!.`,
+  with or without a type-argument list and with or without `@`. Each such call comes after the
+  declaration, inside its block, and outside the condition of a control statement. Any other
+  occurrence gives no fact for the local anywhere in the method, including the calls before it.
+  Such an occurrence is an assignment, a first assignment after a declaration with no value, an
+  argument, a reference or `out` use, a null check, a deconstruction, a second declaration, a
+  lambda parameter, a member of the same name, or a name in an interpolated string. A source
+  field named without `this.` gives no fact if a parameter or a local of the method can hide it.
 - Run `extract` and then `join` again with this version. A fact set that an older version wrote
   has no closed key, so those receivers stay unresolved until it is regenerated.
 
