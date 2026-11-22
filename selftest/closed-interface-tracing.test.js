@@ -458,13 +458,26 @@ const REJECTED = pipeline(
   member('void Mixed()', 'var rejected = _a;', 'Use(rejected);', 'rejected.Run();', 'var kept = _b;', 'kept.Keep();'),
 );
 
+const REGISTERED = pipeline(
+  'Registrar',
+  AB,
+  member('void WriteInRoute(WebApplication app)', 'var shaper = _a;', 'app.MapGet("/x", () => { shaper = _b; });', 'shaper.Run();'),
+  member('void CallInRoute(WebApplication app)', 'var shaper = _a;', 'app.MapGet("/x", () => { shaper.Run(); });', 'shaper.Stop();'),
+  member('void OwnLocal(WebApplication app)', 'app.MapGet("/x", () => { var shaper = _a; shaper.Apply(); });'),
+);
+
 test('Closed interface tracing AC-7: other local uses emit no field call facts', (t) => {
-  const dir = repo(t, { 'Pipelines/Router.cs': REJECTED });
+  const dir = repo(t, { 'Pipelines/Router.cs': REJECTED, 'Pipelines/Registrar.cs': REGISTERED });
   const facts = extractRepoFacts(dir, 'api');
   assert.deepEqual(
     callSites(facts, 'Router'),
     expectedSites(REJECTED, [['Mixed', 'kept.Keep()', '_b', 'Keep']]),
     'a rejected local gives no fact, even for a call before the offending use, and an unrelated local keeps its fact',
+  );
+  assert.deepEqual(
+    callSites(facts, 'Registrar'),
+    [`OwnLocal(GET x): _a.Apply @${lineOf(REGISTERED, 'shaper.Apply()', lineOf(REGISTERED, ' OwnLocal('))}`],
+    'a name in a route lambda rejects the local of the method around it, and the lambda keeps a local of its own',
   );
 });
 
@@ -488,9 +501,22 @@ const SHADOWED = pipeline(
   member('void HiddenNameIsAnotherField(IShaper other)', 'var shaper = flag ? _a : _b;', 'shaper.Run();'),
 );
 
+const REGISTERED_SHADOW = pipeline(
+  'Registrar',
+  AB,
+  member('void ParameterOfEnclosing(WebApplication app, IShaper _a)', 'app.MapGet("/x", () => { var shaper = _a; shaper.Apply(); });'),
+  member('void UntypedLambdaParameter(WebApplication app)', 'app.MapGet("/x", (_a) => { var shaper = _a; shaper.Apply(); });'),
+  member('void NoShadow(WebApplication app, IShaper other)', 'app.MapGet("/x", () => { var shaper = _a; shaper.Apply(); });'),
+);
+
 test('Closed interface tracing AC-7: shadowed source fields emit no field call facts', (t) => {
-  const dir = repo(t, { 'Pipelines/Router.cs': SHADOWED });
+  const dir = repo(t, { 'Pipelines/Router.cs': SHADOWED, 'Pipelines/Registrar.cs': REGISTERED_SHADOW });
   const facts = extractRepoFacts(dir, 'api');
+  assert.deepEqual(
+    callSites(facts, 'Registrar'),
+    [`NoShadow(GET x): _a.Apply @${lineOf(REGISTERED_SHADOW, 'shaper.Apply()', lineOf(REGISTERED_SHADOW, ' NoShadow('))}`],
+    'a parameter of the method around a route lambda, or a parameter of the lambda, hides the source field',
+  );
   const a = ['_a'];
   assert.deepEqual(
     callSites(facts, 'Router'),
