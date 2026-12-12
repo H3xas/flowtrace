@@ -449,7 +449,8 @@ test('the command names every stage it can run', () => {
 test('an unknown stage stops the run and names the ones that exist', () => {
   const result = verify(['--only', 'suit']);
   assert.equal(result.status, 2);
-  assert.match(result.stderr, /unknown stage: suit; stages are suite, cli-smoke, /);
+  assert.equal(result.stderr.trim(),
+    'verify: unknown stage: suit; stages are ' + STAGES.map((stage) => stage.id).join(', '));
 });
 
 test('a revision range git cannot read fails the stage that reads commits, with the repair', () => {
