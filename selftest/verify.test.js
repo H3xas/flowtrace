@@ -14,6 +14,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 
 import {
@@ -68,6 +69,7 @@ const IDENTITY = {
 function installScript(dir) {
   mkdirSync(join(dir, 'scripts'), { recursive: true });
   cpSync(SCRIPT, join(dir, 'scripts', 'verify.mjs'));
+  cpSync(join(REPO_ROOT, 'scripts', 'fixture-prefixes.mjs'), join(dir, 'scripts', 'fixture-prefixes.mjs'));
 }
 
 /**
@@ -803,8 +805,7 @@ test('the workflow runs for every branch a change is integrated through', () => 
 test('a stage whose own input is missing is named rather than left as a stack trace', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'flowtrace-verify-input-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  mkdirSync(join(dir, 'scripts'));
-  cpSync(SCRIPT, join(dir, 'scripts', 'verify.mjs'));
+  installScript(dir);
   const result = spawnSync(process.execPath, [join(dir, 'scripts', 'verify.mjs'), '--only', 'suite'], {
     cwd: dir,
     encoding: 'utf8',
@@ -826,8 +827,7 @@ test('the command still runs when the path to it is a symlinked spelling of the 
   const link = `${dir}-link`;
   symlinkSync(dir, link);
   t.after(() => rmSync(link, { force: true }));
-  mkdirSync(join(dir, 'scripts'));
-  cpSync(SCRIPT, join(dir, 'scripts', 'verify.mjs'));
+  installScript(dir);
   const result = spawnSync(process.execPath, [join(link, 'scripts', 'verify.mjs'), '--only', 'suite'], {
     cwd: link,
     encoding: 'utf8',
@@ -857,10 +857,260 @@ test('every stage that needs no suite run passes in this checkout', () => {
   // rather than over one the command would pick for itself
   const outer = process.env.VERIFY_COMMIT_RANGE;
   const result = verify(
-    ['--only', 'cli-smoke,machine-paths,public-text,commit-signoff,docs,config,package'],
+    ['--only', 'fixture-prefixes,cli-smoke,machine-paths,public-text,commit-signoff,docs,config,package'],
     outer ? { VERIFY_COMMIT_RANGE: outer } : undefined,
   );
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
   assert.match(result.stdout, /^verify: package ok — \d+ files, \d+ kB unpacked, .+\.tgz$/m);
-  assert.match(result.stdout, /^verify: ok — 7 stages — \d+ files in .+\.tgz$/m);
+  assert.match(result.stdout, /^verify: ok — 8 stages — \d+ files in .+\.tgz$/m);
+});
+
+const SYNTHETIC_REGISTRY = { projects: { lantern: 'ZQX' } };
+const EXCLUDED_FIXTURE_ID = [SYNTHETIC_REGISTRY.projects.lantern, '0042'].join('-');
+const FIXTURE_REPAIR = /unapproved fixture prefix/;
+
+function writeTrackedFixture(dir, path, value) {
+  const segments = path.split('/');
+  const parent = join(dir, ...segments.slice(0, -1));
+  mkdirSync(parent, { recursive: true });
+  writeFileSync(join(parent, segments.at(-1)), value);
+  gitIn(dir, ['--literal-pathspecs', 'add', '--', path]);
+}
+
+function verifyFixtures(dir, env) {
+  return verifyIn(dir, ['--only', 'fixture-prefixes'], env);
+}
+
+function expectFixtureRefusal(result, location, message = FIXTURE_REPAIR) {
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stderr, /^verify: FAILED at fixture-prefixes/m);
+  assert.match(result.stderr, message);
+  assert.ok(result.stderr.includes(location), result.stderr);
+  assert.ok(!(result.stdout + result.stderr).includes(EXCLUDED_FIXTURE_ID), result.stdout + result.stderr);
+}
+
+test('Fixture prefix policy AC-1: test text, configuration, snapshots, examples and paths are scanned independently', async (t) => {
+  const text = 'fixture header\r\nvalue ' + EXCLUDED_FIXTURE_ID + ' sentinel prose';
+  const seeds = [
+    ['selftest/example.test.js', 'const reference = "' + EXCLUDED_FIXTURE_ID + '";', '"selftest/example.test.js":1'],
+    ['lantern.example.json', JSON.stringify({ fixture: EXCLUDED_FIXTURE_ID }), '"lantern.example.json":1'],
+    ['selftest/corpus/lantern/route.snap', text, '"selftest/corpus/lantern/route.snap":2'],
+    ['docs/guide.md', text, '"docs/guide.md":2'],
+    ['examples/lantern/payload', text, '"examples/lantern/payload":2'],
+    ['docs/odd \tline\n' + EXCLUDED_FIXTURE_ID + '.md', 'fixture', '"docs/odd \\tline\\n[redacted].md" component 2'],
+    ['examples/' + EXCLUDED_FIXTURE_ID + '/data.json', '{}', '"examples/[redacted]/data.json" component 2'],
+  ];
+  for (const [index, [path, content, location]] of seeds.entries()) {
+    await t.test('surface ' + (index + 1), (subtest) => {
+      const dir = checkoutWithNoBase(subtest);
+      writeTrackedFixture(dir, path, content);
+      const result = verifyFixtures(dir);
+      expectFixtureRefusal(result, location);
+      assert.doesNotMatch(result.stdout + result.stderr, /sentinel prose/);
+    });
+  }
+});
+
+test('Fixture prefix policy AC-1: token widths and ASCII boundaries govern each occurrence', (t) => {
+  const dir = checkoutWithNoBase(t);
+  const twoLetters = ['ZQ', '1'].join('-');
+  const fiveLetters = ['ZQXTY', '123456'].join('-');
+  const outsideGrammar = ['a' + EXCLUDED_FIXTURE_ID, EXCLUDED_FIXTURE_ID + 'b', fiveLetters + '7'];
+  writeTrackedFixture(dir, 'docs/boundaries.md',
+    outsideGrammar.join(' ') + '\n(' + twoLetters + ')_' + fiveLetters + '\n');
+  const result = verifyFixtures(dir);
+  expectFixtureRefusal(result, '"docs/boundaries.md":2');
+  assert.equal(result.stderr.split('"docs/boundaries.md":2').length - 1, 2);
+  assert.ok(!result.stderr.includes('"docs/boundaries.md":1'));
+  assert.ok(!result.stderr.includes(twoLetters));
+  assert.ok(!result.stderr.includes(fiveLetters));
+});
+
+test('Fixture prefix policy AC-2: fictional prefixes and exact text exceptions pass in their own scope', (t) => {
+  const dir = checkoutWithNoBase(t);
+  for (const prefix of ['ACME', 'BT', 'TC']) {
+    const fictional = [prefix, '0001'].join('-');
+    writeTrackedFixture(dir, 'examples/' + fictional + '/data', fictional);
+  }
+  writeTrackedFixture(dir, 'docs/standards.md', 'UTF-8 and LGPL-2.1');
+  writeTrackedFixture(dir, 'selftest/selector.test.js', 'AC-1 and AC-999');
+  writeTrackedFixture(dir, 'selftest/corpus/lantern/README.md', 'AC-3');
+  assert.equal(verifyFixtures(dir).status, 0);
+
+  const nearbyEncoding = ['UTF', '80'].join('-');
+  const nearbyLicense = ['LGPL', '2.10'].join('-');
+  const paddedLabel = ['AC', '001'].join('-');
+  writeTrackedFixture(dir, 'docs/standards.md', 'UTF-8 ' + nearbyEncoding + ' ' + nearbyLicense);
+  writeTrackedFixture(dir, 'selftest/selector.test.js', 'AC-1 ' + paddedLabel);
+  writeTrackedFixture(dir, 'selftest/corpus/lantern/' + ['AC', '3'].join('-') + '/payload', 'ACME-0001');
+  writeTrackedFixture(dir, 'docs/' + ['UTF', '8'].join('-') + '.md', 'ACME-0001');
+  writeTrackedFixture(dir, 'docs/selector.md', 'AC-1');
+  const result = verifyFixtures(dir);
+  for (const location of [
+    '"docs/standards.md":1',
+    '"selftest/selector.test.js":1',
+    '"selftest/corpus/lantern/[redacted]/payload" component 4',
+    '"docs/[redacted].md" component 2',
+    '"docs/selector.md":1',
+  ]) {
+    expectFixtureRefusal(result, location);
+  }
+  assert.equal((result.stderr.match(/unapproved fixture prefix/g) ?? []).length, 6);
+});
+
+function fixtureFaultEnv(dir, source) {
+  const preload = join(dir, 'fixture-fault.mjs');
+  writeFileSync(preload, "import { syncBuiltinESMExports } from 'node:module';\n" + source + '\nsyncBuiltinESMExports();\n');
+  return { NODE_OPTIONS: '--import=' + pathToFileURL(preload).href };
+}
+
+test('Fixture prefix policy AC-3: Git failures and malformed output refuse incomplete inspection', (t) => {
+  const dir = checkoutWithNoBase(t);
+  const inventory = '100644 ' + '1'.repeat(40) + ' 0\tdocs/ledger.md';
+  const traversing = '100644 ' + '1'.repeat(40) + ' 0\tdocs/../ledger.md\0';
+  const corrupt = [
+    Buffer.from(inventory),
+    Buffer.from(traversing),
+    Buffer.from(inventory + '\0' + inventory + '\0'),
+    Buffer.from('not an index entry\0'),
+    Buffer.concat([Buffer.from(inventory), Buffer.from([255, 0])]),
+  ];
+  for (const bytes of corrupt) {
+    const env = fixtureFaultEnv(dir,
+      "import childProcess from 'node:child_process';\n" +
+      'childProcess.spawnSync = () => ({ status: 0, stdout: Buffer.from(' +
+      JSON.stringify([...bytes]) + ') });');
+    expectFixtureRefusal(verifyFixtures(dir, env), 'fixture scan incomplete', /fixture scan incomplete/);
+  }
+  const failure = fixtureFaultEnv(dir,
+    "import childProcess from 'node:child_process';\n" +
+    'childProcess.spawnSync = () => ({ status: 2, stderr: ' + JSON.stringify(EXCLUDED_FIXTURE_ID) + ' });');
+  expectFixtureRefusal(verifyFixtures(dir, failure), 'tracked paths', /fixture scan incomplete/);
+  expectFixtureRefusal(verifyFixtures(dir, { PATH: dir }), 'tracked paths', /fixture scan incomplete/);
+});
+
+test('Fixture prefix policy AC-3: missing, unreadable and undecodable files refuse with safe locations', (t) => {
+  const dir = checkoutWithNoBase(t);
+  const file = 'docs/ledger.md';
+  writeTrackedFixture(dir, file, 'clean');
+  const readFailure = fixtureFaultEnv(dir, [
+    "import fs from 'node:fs';",
+    'const open = fs.openSync;',
+    'const read = fs.readFileSync;',
+    'let fixtureFd;',
+    'fs.openSync = (path, ...args) => {',
+    '  const fd = open(path, ...args);',
+    "  if (typeof path === 'string' && path.endsWith('/docs/ledger.md')) fixtureFd = fd;",
+    '  return fd;',
+    '};',
+    'fs.readFileSync = (path, ...args) => {',
+    '  if (typeof path === "number" && path === fixtureFd) throw new Error(' +
+      JSON.stringify(EXCLUDED_FIXTURE_ID) + ');',
+    '  return read(path, ...args);',
+    '};',
+  ].join('\n'));
+  expectFixtureRefusal(verifyFixtures(dir, readFailure), '"docs/ledger.md"', /fixture scan incomplete/);
+
+  writeFileSync(join(dir, file), Buffer.from([255]));
+  expectFixtureRefusal(verifyFixtures(dir), '"docs/ledger.md"', /fixture scan incomplete/);
+
+  rmSync(join(dir, file));
+  expectFixtureRefusal(verifyFixtures(dir), '"docs/ledger.md"', /fixture scan incomplete/);
+});
+
+test('Fixture prefix policy AC-3: an unmerged synthetic fixture refuses incomplete inspection', (t) => {
+  const dir = checkoutWithNoBase(t);
+  const file = 'docs/ledger.md';
+  writeTrackedFixture(dir, file, 'clean');
+  const blob = gitIn(dir, ['rev-parse', ':' + file]);
+  gitIn(dir, ['update-index', '--force-remove', '--', file]);
+  const conflict = spawnSync('git', ['update-index', '--index-info'], {
+    cwd: dir,
+    input: '100644 ' + blob + ' 2\t' + file + '\n',
+    encoding: 'utf8',
+  });
+  assert.equal(conflict.status, 0, conflict.stderr);
+  expectFixtureRefusal(verifyFixtures(dir), '"docs/ledger.md"', /fixture scan incomplete/);
+});
+
+test('Fixture prefix policy AC-3: tracked and working-tree symlinks are refused before content is read', (t) => {
+  const dir = checkoutWithNoBase(t);
+  const file = 'docs/ledger.md';
+  const outside = join(dir, 'outside');
+  mkdirSync(outside);
+  writeFileSync(join(outside, 'ledger.md'), EXCLUDED_FIXTURE_ID);
+  writeTrackedFixture(dir, file, 'clean');
+
+  rmSync(join(dir, file));
+  symlinkSync(join(outside, 'ledger.md'), join(dir, file));
+  expectFixtureRefusal(verifyFixtures(dir), '"docs/ledger.md"', /fixture scan incomplete/);
+  gitIn(dir, ['add', '--', file]);
+  expectFixtureRefusal(verifyFixtures(dir), '"docs/ledger.md"', /fixture scan incomplete/);
+
+  rmSync(join(dir, file));
+  writeTrackedFixture(dir, file, 'clean');
+  rmSync(join(dir, 'docs'), { recursive: true });
+  symlinkSync(outside, join(dir, 'docs'));
+  const ancestor = verifyFixtures(dir);
+  expectFixtureRefusal(ancestor, '"docs/ledger.md"', /fixture scan incomplete/);
+  assert.doesNotMatch(ancestor.stderr, FIXTURE_REPAIR);
+
+  gitIn(dir, ['update-index', '--force-remove', '--', file]);
+  gitIn(dir, ['add', '--', 'docs']);
+  expectFixtureRefusal(verifyFixtures(dir), '"docs"', /fixture scan incomplete/);
+});
+
+test('Fixture prefix policy AC-3: a linked checkout scans its own index and current bytes', (t) => {
+  const dir = checkoutWithNoBase(t);
+  const linked = join(dir, 'linked-worktree');
+  const file = 'docs/-odd \tname\nledger.md';
+  writeTrackedFixture(dir, file, 'clean');
+  gitIn(dir, ['commit', '-q', '-m', 'docs: add a sample'], IDENTITY);
+  gitIn(dir, ['worktree', 'add', '--detach', linked, 'HEAD']);
+  installScript(linked);
+  writeTrackedFixture(linked, 'docs/local-example.md', 'clean');
+  writeFileSync(join(linked, file), EXCLUDED_FIXTURE_ID);
+  writeFileSync(join(linked, 'docs/local-example.md'), EXCLUDED_FIXTURE_ID);
+  assert.equal(verifyFixtures(dir).status, 0);
+  const result = verifyFixtures(linked);
+  expectFixtureRefusal(result, '"docs/-odd \\tname\\nledger.md":1');
+  expectFixtureRefusal(result, '"docs/local-example.md":1');
+});
+
+test('Fixture prefix policy AC-4: default verification and the stage selector refuse the same fixture', (t) => {
+  const dir = checkoutWithNoBase(t);
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({
+    type: 'module',
+    scripts: { test: 'node --test selftest/*.test.js', verify: 'node scripts/verify.mjs' },
+  }));
+  writeTrackedFixture(dir, 'selftest/smoke.test.js', "import test from 'node:test';\ntest('smoke', () => {});\n");
+  writeTrackedFixture(dir, 'docs/ledger.md', EXCLUDED_FIXTURE_ID);
+
+  const location = '"docs/ledger.md":1';
+  const { NODE_TEST_CONTEXT: _runner, ...env } = commandEnv();
+  const result = spawnSync('npm', ['run', 'verify'], { cwd: dir, encoding: 'utf8', env });
+  if (result.error) throw result.error;
+  assert.match(result.stdout, /^verify: suite ok/m, result.stdout + result.stderr);
+  expectFixtureRefusal(result, location);
+  const selected = verifyFixtures(dir);
+  expectFixtureRefusal(selected, location);
+  assert.equal(selected.stdout, '');
+  assert.equal(selected.stderr.split('\n')[0], result.stderr.split('\n')[0]);
+});
+
+test('Fixture prefix policy AC-5: comment allowances and external configuration cannot change the result', (t) => {
+  const dir = checkoutWithNoBase(t);
+  const home = mkdtempSync(join(tmpdir(), 'flowtrace-fixture-home-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  writeTrackedFixture(dir, 'docs/ledger.md', EXCLUDED_FIXTURE_ID);
+  const env = { HOME: home };
+  const cleanPolicy = verifyFixtures(dir, env);
+  expectFixtureRefusal(cleanPolicy, '"docs/ledger.md":1');
+
+  writeTrackedFixture(dir, '.claude/hooks/comment-hygiene.allow', SYNTHETIC_REGISTRY.projects.lantern);
+  assert.deepEqual(verifyFixtures(dir, env), cleanPolicy);
+
+  mkdirSync(join(home, '.config'));
+  writeFileSync(join(home, '.config', 'fixture-registry.json'), JSON.stringify(SYNTHETIC_REGISTRY));
+  assert.deepEqual(verifyFixtures(dir, env), cleanPolicy);
 });

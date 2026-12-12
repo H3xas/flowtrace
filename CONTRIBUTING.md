@@ -98,6 +98,7 @@ the suite.
 | stage | what it proves |
 |---|---|
 | `suite` | the `test` script is `node --test selftest/*.test.js`, and every file that glob matches passes with none skipped |
+| `fixture-prefixes` | tracker-shaped identifiers in tracked fixtures and examples use fictional prefixes |
 | `cli-smoke` | `node bin/flowtrace.js --help` answers from a checkout with no install step |
 | `worked-example` | `examples/demo-shop` extracts, joins, exports twice byte-identically, matches its pinned export, writes the checkout packets and compares each golden packet under `calibration/` byte for byte with the written packet of its route, and runs cover, span, surface, skeleton, check and calibrate |
 | `machine-paths` | no absolute home path, Windows user path or `file://` URL anywhere in the tree |
@@ -106,6 +107,19 @@ the suite.
 | `docs` | `docs/cli.md` is `flowtrace --help` verbatim and every relative link resolves |
 | `config` | `flowtrace.config.example.json` loads through the loader the CLI uses, and every key it sets is documented |
 | `package` | `npm pack --dry-run` describes a tarball carrying what a reader needs and nothing that belongs to the checkout |
+
+Run `npm run verify -- --only fixture-prefixes` for the fixture check alone. It reads tracked
+relative paths and checked-out UTF-8 text under `selftest/`, `examples/`, `bench/`, `areas/`
+and `docs/`, including extensionless files, snapshots and configuration. It also checks
+root Markdown and sample configuration files named with `.example.`.
+
+Use `ACME`, `BT` or `TC` for tracker-shaped tokens with two to five uppercase ASCII letters,
+a hyphen and one to six digits. Text may also use the exact standards spellings `UTF-8`
+and `LGPL-2.1`, plus short unpadded `AC-` labels in selftest files and corpus READMEs.
+Those text exceptions do not apply to paths. For a finding, replace the marked value with
+a fictional identifier. For an incomplete scan, restore the tracked entry or repair the checkout.
+The check uses its checked-in fictional policy. New prefixes require operator approval and a
+local collision check against the private registry.
 
 The commit stages read the commits under review: CI passes the pull request's range, and a
 local run reads what the current branch adds on top of the first base branch it is genuinely

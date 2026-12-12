@@ -33,6 +33,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { scanFixturePrefixes } from './fixture-prefixes.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const EXAMPLE = join(ROOT, 'examples', 'demo-shop');
@@ -484,6 +485,21 @@ function workedExampleStage() {
   return { line: `worked-example ok — ${EXAMPLE_STEPS.length} commands in examples/demo-shop` };
 }
 
+function fixturePrefixesStage({ root }) {
+  const result = scanFixturePrefixes(root);
+  if (result.incomplete || result.problems.length > 0) {
+    throw new StageFailure({
+      command: 'node scripts/verify.mjs --only fixture-prefixes',
+      status: 1,
+      output: result.incomplete ?? result.problems.join('\n'),
+      repair: result.incomplete
+        ? 'restore a readable tracked fixture inventory and rerun this stage'
+        : 'replace the marked fixture values with identifiers from a fictional project',
+    });
+  }
+  return { line: `fixture-prefixes ok — ${result.inspected} tracked fixture and example files` };
+}
+
 function machinePathsStage() {
   ok(
     run('bash', [join('scripts', 'path-check.sh')]),
@@ -739,6 +755,7 @@ function packageStage() {
  */
 export const STAGES = Object.freeze([
   { id: 'suite', title: 'the public contract suite', run: suiteStage },
+  { id: 'fixture-prefixes', title: 'fixtures and examples use fictional project prefixes', run: fixturePrefixesStage },
   { id: 'cli-smoke', title: 'the CLI answers for itself', run: cliSmokeStage },
   { id: 'worked-example', title: 'the worked example, end to end', run: workedExampleStage },
   { id: 'machine-paths', title: 'no machine paths in the tree', run: machinePathsStage },
